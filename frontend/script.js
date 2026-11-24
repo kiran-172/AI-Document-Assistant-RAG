@@ -3,7 +3,19 @@
 // 1. API CONFIGURATION
 // ========================================
 
-const API_URL = window.location.origin;
+// Capacitor Android uses https://localhost as its WebView origin.
+// Keep the deployed website on its own origin and route Android to Render.
+const IS_NATIVE_APP =
+    window.Capacitor?.isNativePlatform?.() === true ||
+    window.location.hostname === "localhost";
+
+const API_URL = IS_NATIVE_APP
+    ? "https://ai-document-assistant-rag-660a.onrender.com"
+    : window.location.origin;
+
+function isAdminUser() {
+    return document.getElementById("accountRole")?.textContent.trim().toLowerCase() === "admin";
+}
 
 // Store documents returned by the backend.
 let allDocuments = [];
@@ -14,10 +26,16 @@ let allDocuments = [];
 // ========================================
 
 document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("authYear").textContent = new Date().getFullYear();
+    const authYear = document.getElementById("authYear");
+
+    if (authYear) {
+        authYear.textContent = new Date().getFullYear();
+    }
+
     initializeTheme();
     initializeAuthentication();
 });
+
 
 // ========================================
 // THEME: LIGHT / DARK MODE
@@ -25,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function initializeTheme() {
     let savedTheme = "light";
+
     try {
         savedTheme = localStorage.getItem("kiranai-theme") || "light";
     } catch (_) {
@@ -33,13 +52,20 @@ function initializeTheme() {
 
     applyTheme(savedTheme);
 
-    // One delegated listener supports the login screen and every workspace page.
+    // One delegated listener supports the login screen and workspace.
     document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-theme-toggle]");
+
         if (!button) return;
-        const currentTheme = document.documentElement.dataset.theme || "light";
-        const nextTheme = currentTheme === "dark" ? "light" : "dark";
+
+        const currentTheme =
+            document.documentElement.dataset.theme || "light";
+
+        const nextTheme =
+            currentTheme === "dark" ? "light" : "dark";
+
         applyTheme(nextTheme);
+
         try {
             localStorage.setItem("kiranai-theme", nextTheme);
         } catch (_) {
@@ -48,150 +74,293 @@ function initializeTheme() {
     });
 }
 
+
+// ========================================
+// APPLY THEME
+// ========================================
+
 function applyTheme(theme) {
     const selectedTheme = theme === "dark" ? "dark" : "light";
+
     document.documentElement.dataset.theme = selectedTheme;
 
     document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
         const isDark = selectedTheme === "dark";
-        button.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+
+        button.setAttribute(
+            "aria-label",
+            isDark ? "Switch to light mode" : "Switch to dark mode"
+        );
+
         button.setAttribute("aria-pressed", String(isDark));
+
         const icon = button.querySelector(".theme-toggle-icon");
         const label = button.querySelector(".theme-toggle-label");
-        if (icon) icon.textContent = isDark ? "☀️" : "🌙";
-        if (label) label.textContent = isDark ? "Light mode" : "Dark mode";
+
+        if (icon) {
+            icon.textContent = isDark ? "☀️" : "🌙";
+        }
+
+        if (label) {
+            label.textContent = isDark ? "Light mode" : "Dark mode";
+        }
     });
 }
 
+
+// ========================================
+// AUTHENTICATION INITIALIZATION
+// ========================================
+
 async function initializeAuthentication() {
-    document.getElementById("showLoginTab").addEventListener("click", () => showAuthForm("login"));
-    document.getElementById("showRegisterTab").addEventListener("click", () => showAuthForm("register"));
-    document.getElementById("loginForm").addEventListener("submit", handleLogin);
-    document.getElementById("registerForm").addEventListener("submit", handleRegister);
-    document.getElementById("logoutBtn").addEventListener("click", handleLogout);
+    document.getElementById("showLoginTab")
+        .addEventListener("click", () => showAuthForm("login"));
+
+    document.getElementById("showRegisterTab")
+        .addEventListener("click", () => showAuthForm("register"));
+
+    document.getElementById("loginForm")
+        .addEventListener("submit", handleLogin);
+
+    document.getElementById("registerForm")
+        .addEventListener("submit", handleRegister);
+
+    document.getElementById("logoutBtn")
+        .addEventListener("click", handleLogout);
 
     try {
-        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
-        if (!response.ok) throw new Error("No active session");
+        const response = await fetch(`${API_URL}/auth/me`, {
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("No active session");
+        }
+
         const result = await response.json();
+
         enterWorkspace(result.user);
+
     } catch (_) {
         showAuthentication();
     }
 }
 
+
+// ========================================
+// SHOW LOGIN / REGISTER FORM
+// ========================================
+
 function showAuthForm(mode) {
     const login = mode === "login";
+
     document.getElementById("loginForm").hidden = !login;
     document.getElementById("registerForm").hidden = login;
-    document.getElementById("showLoginTab").classList.toggle("active", login);
-    document.getElementById("showRegisterTab").classList.toggle("active", !login);
+
+    document.getElementById("showLoginTab")
+        .classList.toggle("active", login);
+
+    document.getElementById("showRegisterTab")
+        .classList.toggle("active", !login);
+
     document.getElementById("loginMessage").textContent = "";
     document.getElementById("registerMessage").textContent = "";
 }
 
+
+// ========================================
+// SHOW AUTHENTICATION SCREEN
+// ========================================
+
 function showAuthentication() {
     document.getElementById("authScreen").hidden = false;
     document.getElementById("appLayout").hidden = true;
+
     showAuthForm("login");
 }
+
+
+// ========================================
+// ENTER WORKSPACE
+// ========================================
 
 function enterWorkspace(user) {
     document.getElementById("authScreen").hidden = true;
     document.getElementById("appLayout").hidden = false;
+
     document.getElementById("accountEmail").textContent = user.email;
     document.getElementById("accountRole").textContent = user.role;
-    document.getElementById("accountAvatar").textContent = (user.email || "K").charAt(0).toUpperCase();
 
+    document.getElementById("accountAvatar").textContent =
+        (user.email || "K").charAt(0).toUpperCase();
+
+    // Normalize role to avoid case-sensitive admin checks.
+    const userRole = (user.role || "").trim().toLowerCase();
+    const isAdmin = userRole === "admin";
+
+    // Admin-only monitoring navigation.
     const adminLink = document.querySelector('a[href="#monitoring"]');
-    const isAdmin = user.role === "admin";
-    if (adminLink) adminLink.hidden = !isAdmin;
-    const monitoringSection = document.getElementById("monitoring");
-    if (monitoringSection) monitoringSection.hidden = !isAdmin;
 
+    if (adminLink) {
+        adminLink.hidden = !isAdmin;
+    }
+
+    // Admin-only database monitoring section.
+    const monitoringSection = document.getElementById("monitoring");
+
+    if (monitoringSection) {
+        monitoringSection.hidden = !isAdmin;
+    }
+
+    // Initialize workspace features.
     initializeDocumentFilters();
     initializeMobileNavigation();
+
     loadDocuments();
-    if (isAdmin) loadDatabaseMonitoring();
+
+    // Only admins load database monitoring.
+    if (isAdmin) {
+        loadDatabaseMonitoring();
+    }
 }
+
+
+// ========================================
+// LOGIN
+// ========================================
 
 async function handleLogin(event) {
     event.preventDefault();
+
     const button = document.getElementById("loginSubmit");
     const message = document.getElementById("loginMessage");
+
     button.disabled = true;
+
     message.className = "auth-message";
     message.textContent = "Signing in...";
+
     try {
         const response = await fetch(`${API_URL}/auth/login`, {
             method: "POST",
             credentials: "include",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 email: document.getElementById("loginEmail").value.trim(),
                 password: document.getElementById("loginPassword").value
             })
         });
+
         const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || "Unable to sign in.");
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Unable to sign in.");
+        }
+
         enterWorkspace(result.user);
+
     } catch (error) {
         message.textContent = error.message;
+
     } finally {
         button.disabled = false;
     }
 }
 
+
+// ========================================
+// REGISTER
+// ========================================
+
 async function handleRegister(event) {
     event.preventDefault();
+
     const button = document.getElementById("registerSubmit");
     const message = document.getElementById("registerMessage");
-    const password = document.getElementById("registerPassword").value;
+
+    const password =
+        document.getElementById("registerPassword").value;
+
     if (password.length < 12) {
-        message.textContent = "Password must contain at least 12 characters.";
+        message.textContent =
+            "Password must contain at least 12 characters.";
+
         return;
     }
+
     button.disabled = true;
+
     message.className = "auth-message";
     message.textContent = "Creating your account...";
+
     try {
         const response = await fetch(`${API_URL}/auth/register`, {
             method: "POST",
             credentials: "include",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 email: document.getElementById("registerEmail").value.trim(),
                 password
             })
         });
+
         const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || "Registration failed.");
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Registration failed.");
+        }
+
         message.className = "auth-message success";
-        message.textContent = "Account created. Please sign in with your new account.";
-        document.getElementById("loginEmail").value = document.getElementById("registerEmail").value.trim();
+
+        message.textContent =
+            "Account created. Please sign in with your new account.";
+
+        document.getElementById("loginEmail").value =
+            document.getElementById("registerEmail").value.trim();
+
         document.getElementById("registerPassword").value = "";
-        setTimeout(() => showAuthForm("login"), 1200);
+
+        setTimeout(() => {
+            showAuthForm("login");
+        }, 1200);
+
     } catch (error) {
         message.textContent = error.message;
+
     } finally {
         button.disabled = false;
     }
 }
 
+
+// ========================================
+// LOGOUT
+// ========================================
+
 async function handleLogout() {
     const button = document.getElementById("logoutBtn");
+
     button.disabled = true;
+
     try {
         await fetch(`${API_URL}/auth/logout`, {
             method: "POST",
             credentials: "include"
         });
+
     } finally {
         button.disabled = false;
+
         allDocuments = [];
+
         showAuthentication();
     }
 }
+
 
 
 
@@ -200,15 +369,23 @@ async function handleLogout() {
 // ========================================
 
 function initializeDocumentFilters() {
-
     const searchInput = document.getElementById("documentSearch");
-
     const statusFilter = document.getElementById("statusFilter");
 
-    searchInput.addEventListener("input", renderDocuments);
+    if (!searchInput || !statusFilter) {
+        console.error("Document search/filter elements were not found.");
+        return;
+    }
 
+    // Workspace can be entered again after logout/login.
+    if (searchInput.dataset.listenersInitialized === "true") {
+        return;
+    }
+
+    searchInput.addEventListener("input", renderDocuments);
     statusFilter.addEventListener("change", renderDocuments);
 
+    searchInput.dataset.listenersInitialized = "true";
 }
 
 
@@ -309,7 +486,9 @@ function renderDocuments() {
         // Chunks
         const chunksCell = document.createElement("td");
 
-        chunksCell.textContent = doc.total_chunks ?? 0;
+        chunksCell.textContent = isAdminUser()
+            ? (doc.total_chunks ?? 0)
+            : "—";
 
 
         // Upload date
@@ -435,8 +614,9 @@ async function loadDocuments(preferredDocumentId = null) {
 
                 option.value = doc.document_id;
 
-                option.textContent =
-                    `${doc.filename} (${doc.total_chunks} chunks)`;
+                option.textContent = isAdminUser()
+                    ? `${doc.filename} (${doc.total_chunks ?? 0} chunks)`
+                    : doc.filename;
 
                 select.appendChild(option);
 
@@ -499,6 +679,7 @@ async function loadDocuments(preferredDocumentId = null) {
 }
 
 
+
 // ========================================
 // 5. UPLOAD PDF
 // ========================================
@@ -506,55 +687,33 @@ async function loadDocuments(preferredDocumentId = null) {
 async function uploadDocument() {
 
     const fileInput = document.getElementById("pdfFile");
-
     const uploadBtn = document.getElementById("uploadBtn");
-
     const status = document.getElementById("uploadStatus");
-
     const documentInfo = document.getElementById("documentInfo");
-
 
     const file = fileInput.files[0];
 
-
     if (!file) {
-
         status.textContent = "Please select a PDF file.";
-
         return;
-
     }
-
 
     if (!file.name.toLowerCase().endsWith(".pdf")) {
-
         status.textContent = "Only PDF files are supported.";
-
         return;
-
     }
-
 
     if (file.size > 20 * 1024 * 1024) {
-
         status.textContent = "PDF file must not exceed 20 MB.";
-
         return;
-
     }
 
-
     const formData = new FormData();
-
     formData.append("file", file);
 
-
     uploadBtn.disabled = true;
-
     status.textContent = "Uploading and processing PDF...";
-
     documentInfo.textContent = "";
-
 
     try {
 
@@ -567,54 +726,51 @@ async function uploadDocument() {
             }
         );
 
-
         const result = await response.json();
 
-
         if (!response.ok) {
-
             throw new Error(
                 result.detail || "Upload failed."
             );
-
         }
-
 
         status.textContent = result.message;
 
+        // Show detailed upload information only to admins.
+        if (isAdminUser()) {
 
-        documentInfo.textContent =
-            `Filename: ${result.filename} | ` +
-            `Chunks: ${result.total_chunks} | ` +
-            `Status: ${result.status}`;
+            documentInfo.textContent =
+                `Filename: ${result.filename} | ` +
+                `Chunks: ${result.total_chunks} | ` +
+                `Status: ${result.status}`;
 
+        } else {
+
+            documentInfo.textContent =
+                `Filename: ${result.filename} | ` +
+                `Status: ${result.status}`;
+
+        }
 
         await loadDocuments(result.document_id);
 
-
-        // Clear document search and status filters
+        // Clear document search and status filters.
         document.getElementById("documentSearch").value = "";
-
         document.getElementById("statusFilter").value = "all";
 
         renderDocuments();
 
-
-        // Refresh database monitoring after upload
-        if (document.getElementById("accountRole").textContent === "admin") {
+        // Refresh database monitoring for admins only.
+        if (isAdminUser()) {
             await loadDatabaseMonitoring();
         }
 
-
         fileInput.value = "";
-
 
     } catch (error) {
 
         status.textContent = "Error: " + error.message;
-
         console.error("Upload error:", error);
-
 
     } finally {
 
@@ -635,7 +791,6 @@ async function viewDocumentDetails(documentId) {
 
     detailsDiv.textContent = "Loading document details...";
 
-
     try {
 
         const response = await fetch(
@@ -643,42 +798,29 @@ async function viewDocumentDetails(documentId) {
             { credentials: "include" }
         );
 
-
         const result = await response.json();
 
-
         if (!response.ok) {
-
             throw new Error(
                 result.detail || "Unable to retrieve document details."
             );
-
         }
-
 
         detailsDiv.replaceChildren();
 
-
         const card = document.createElement("div");
-
         card.className = "details-card";
 
-
         const heading = document.createElement("h3");
-
         heading.textContent = "Document Details";
-
         card.appendChild(heading);
-
 
         function addDetail(label, value) {
 
             const paragraph = document.createElement("p");
 
             const strong = document.createElement("strong");
-
             strong.textContent = label + ": ";
-
 
             paragraph.appendChild(strong);
 
@@ -686,25 +828,21 @@ async function viewDocumentDetails(documentId) {
                 document.createTextNode(value ?? "Not available")
             );
 
-
             card.appendChild(paragraph);
 
         }
 
-
+        // General document information.
         addDetail("Filename", result.filename);
-
         addDetail("Content Type", result.content_type);
-
         addDetail("File Size", `${result.file_size} bytes`);
-
         addDetail("Status", result.status);
 
-        addDetail("Total Chunks", result.total_chunks);
-
+        if (isAdminUser()) {
+            addDetail("Total Chunks", result.total_chunks);
+        }
 
         const createdDate = new Date(result.created_at);
-
 
         addDetail(
             "Uploaded Date",
@@ -713,61 +851,54 @@ async function viewDocumentDetails(documentId) {
                 : createdDate.toLocaleString()
         );
 
+        // Display RAG chunk details only to admins.
+        if (isAdminUser()) {
 
-        const chunkHeading = document.createElement("h3");
+            const chunkHeading = document.createElement("h3");
+            chunkHeading.textContent = "Document Text Chunks";
 
-        chunkHeading.textContent = "Document Text Chunks";
+            card.appendChild(chunkHeading);
 
-        card.appendChild(chunkHeading);
+            if (!result.chunks || result.chunks.length === 0) {
 
+                const message = document.createElement("p");
+                message.textContent = "No chunks found.";
 
-        if (!result.chunks || result.chunks.length === 0) {
+                card.appendChild(message);
 
-            const message = document.createElement("p");
+            } else {
 
-            message.textContent = "No chunks found.";
+                result.chunks.forEach(chunk => {
 
-            card.appendChild(message);
+                    const chunkBox = document.createElement("div");
+                    chunkBox.className = "chunk-item";
 
+                    const chunkTitle = document.createElement("h4");
 
-        } else {
+                    chunkTitle.textContent =
+                        `Chunk ${chunk.chunk_index}`;
 
-            result.chunks.forEach(chunk => {
+                    const chunkContent = document.createElement("p");
 
-                const chunkBox = document.createElement("div");
+                    chunkContent.textContent =
+                        chunk.content_preview || "No preview available.";
 
-                chunkBox.className = "chunk-item";
+                    chunkBox.append(chunkTitle, chunkContent);
 
+                    card.appendChild(chunkBox);
 
-                const chunkTitle = document.createElement("h4");
+                });
 
-                chunkTitle.textContent =
-                    `Chunk ${chunk.chunk_index}`;
-
-
-                const chunkContent = document.createElement("p");
-
-                chunkContent.textContent =
-                    chunk.content_preview || "No preview available.";
-
-
-                chunkBox.append(chunkTitle, chunkContent);
-
-                card.appendChild(chunkBox);
-
-            });
+            }
 
         }
 
-
         detailsDiv.appendChild(card);
-
 
         detailsDiv.scrollIntoView({
             behavior: "smooth",
             block: "start"
         });
-
 
     } catch (error) {
 
@@ -788,61 +919,38 @@ async function viewDocumentDetails(documentId) {
 async function askQuestion() {
 
     const questionInput = document.getElementById("question");
-
     const documentSelect = document.getElementById("documentSelect");
-
     const askBtn = document.getElementById("askBtn");
-
     const loading = document.getElementById("loading");
-
     const answerSection = document.getElementById("answerSection");
-
     const answerDiv = document.getElementById("answer");
-
     const sourcesDiv = document.getElementById("sources");
 
-
     const question = questionInput.value.trim();
-
     const selectedDocument = documentSelect.value;
 
-
     if (!selectedDocument) {
-
         alert("Please select a document or All Documents.");
-
         return;
-
     }
-
 
     if (!question) {
-
         alert("Please enter your question.");
-
         return;
-
     }
-
 
     const documentId =
         selectedDocument === "all" ? null : selectedDocument;
 
-
     askBtn.disabled = true;
-
 
     loading.textContent = documentId === null
         ? "Searching all documents and generating answer..."
         : "Searching selected document and generating answer...";
 
-
     answerSection.style.display = "none";
-
     answerDiv.textContent = "";
-
     sourcesDiv.replaceChildren();
-
 
     try {
 
@@ -865,96 +973,88 @@ async function askQuestion() {
             }
         );
 
-
         const result = await response.json();
 
-
         if (!response.ok) {
-
             throw new Error(
                 result.detail || "Question processing failed."
             );
-
         }
-
 
         answerDiv.textContent =
             result.answer || "No answer was returned.";
 
-
-        // Display retrieved sources
+        // Display retrieved sources.
         const sources = result.sources || [];
 
+        const adminUser = isAdminUser();
 
         sources.forEach((source, index) => {
 
             const item = document.createElement("div");
-
             item.className = "source-item";
 
-
-            // Source ID
             const sourceTitle = document.createElement("strong");
 
-            sourceTitle.textContent =
-                source.source_id || `S${index + 1}`;
+            // Admin sees source ID; normal users see Source number.
+            sourceTitle.textContent = adminUser
+                ? (source.source_id || `S${index + 1}`)
+                : `Source ${index + 1}`;
 
-
-            // Filename and metadata
             const metadata = document.createElement("p");
 
-            metadata.textContent =
-                `File: ${source.filename} | ` +
-                `Chunk: ${source.chunk_index} | ` +
-                `Similarity: ${source.similarity}`;
+            if (adminUser) {
 
+                // Detailed RAG metadata for admins.
+                metadata.textContent =
+                    `File: ${source.filename || "Unknown"} | ` +
+                    `Chunk: ${source.chunk_index ?? "N/A"} | ` +
+                    `Similarity: ${source.similarity ?? "N/A"}`;
 
-            item.append(sourceTitle, metadata);
+                item.append(sourceTitle, metadata);
 
+                // Content preview visible only to admins.
+                if (source.content_preview) {
 
-            // Relevant content preview
-            if (source.content_preview) {
+                    const preview = document.createElement("p");
 
-                const preview = document.createElement("p");
+                    preview.className = "source-preview";
+                    preview.textContent = source.content_preview;
 
-                preview.className = "source-preview";
+                    item.appendChild(preview);
 
-                preview.textContent = source.content_preview;
+                }
 
-                item.appendChild(preview);
+            } else {
+
+                // Simple source information for normal users.
+                metadata.textContent =
+                    `File: ${source.filename || "Document"}`;
+
+                item.append(sourceTitle, metadata);
 
             }
-
 
             sourcesDiv.appendChild(item);
 
         });
 
-
         if (sources.length === 0) {
-
             sourcesDiv.textContent = "No matching sources found.";
-
         }
 
-
         answerSection.style.display = "block";
-
         loading.textContent = "";
-
 
         answerSection.scrollIntoView({
             behavior: "smooth",
             block: "start"
         });
 
-
     } catch (error) {
 
         loading.textContent = "Error: " + error.message;
-
         console.error("Ask question error:", error);
-
 
     } finally {
 
@@ -970,12 +1070,19 @@ async function askQuestion() {
 // ========================================
 
 function initializeMobileNavigation() {
-
     const sidebar = document.getElementById("sidebar");
-
     const overlay = document.getElementById("sidebarOverlay");
-
     const menuToggle = document.getElementById("menuToggle");
+
+    if (!sidebar || !overlay || !menuToggle) {
+        console.error("Mobile navigation elements were not found.");
+        return;
+    }
+
+    // Prevent duplicate click, resize and keyboard handlers.
+    if (menuToggle.dataset.listenersInitialized === "true") {
+        return;
+    }
 
     const navLinks = document.querySelectorAll(
         ".sidebar-nav .nav-item"
@@ -1057,6 +1164,7 @@ function initializeMobileNavigation() {
 
     });
 
+    menuToggle.dataset.listenersInitialized = "true";
 
     // Close sidebar using Escape key
     document.addEventListener("keydown", event => {

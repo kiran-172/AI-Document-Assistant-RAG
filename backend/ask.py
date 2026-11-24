@@ -9,6 +9,7 @@ from backend.database import SessionLocal
 from backend.rag_pipeline import generate_answer
 from backend.auth import get_current_user
 
+
 router = APIRouter(
     prefix="/documents",
     tags=["Document Questions"]
@@ -21,7 +22,20 @@ class QuestionRequest(BaseModel):
     document_id: str | None = None
 
 
-# 1. Ask questions about the logged-in user's documents
+# --------------------------------------------------
+# Admin Role Check
+# --------------------------------------------------
+
+def is_admin_user(current_user: dict) -> bool:
+    return (
+        (current_user.get("role") or "").strip().lower() == "admin"
+    )
+
+
+# --------------------------------------------------
+# 1. Ask Questions About Logged-in User's Documents
+# --------------------------------------------------
+
 @router.post("/ask")
 def ask_question(
     request: QuestionRequest,
@@ -53,8 +67,8 @@ def ask_question(
             detail=str(error)
         )
 
-    except Exception as error:
-        print("RAG API error:", str(error))
+    except Exception:
+        print("RAG API error: Unable to generate answer.")
 
         raise HTTPException(
             status_code=500,
@@ -62,7 +76,10 @@ def ask_question(
         )
 
 
-# 2. Get only the logged-in user's documents
+# --------------------------------------------------
+# 2. Get Logged-in User's Documents
+# --------------------------------------------------
+
 @router.get("/list")
 def list_documents(
     current_user: dict = Depends(get_current_user)
@@ -70,6 +87,8 @@ def list_documents(
     db = SessionLocal()
 
     try:
+        is_admin = is_admin_user(current_user)
+
         result = db.execute(
             text("""
                 SELECT
@@ -89,27 +108,35 @@ def list_documents(
                     d.created_at
                 ORDER BY d.created_at DESC
             """),
-            {"user_id": str(current_user["id"])}
+            {
+                "user_id": str(current_user["id"])
+            }
         )
 
         documents = []
 
         for row in result.mappings():
-            documents.append({
+
+            document = {
                 "document_id": str(row["id"]),
                 "filename": row["filename"],
                 "status": row["status"],
-                "total_chunks": row["total_chunks"],
                 "created_at": row["created_at"].isoformat()
-            })
+            }
+
+            # Chunk count is available only to admins
+            if is_admin:
+                document["total_chunks"] = row["total_chunks"]
+
+            documents.append(document)
 
         return {
             "total_documents": len(documents),
             "documents": documents
         }
 
-    except Exception as error:
-        print("Document list error:", str(error))
+    except Exception:
+        print("Document list error: Unable to retrieve documents.")
 
         raise HTTPException(
             status_code=500,
@@ -120,7 +147,10 @@ def list_documents(
         db.close()
 
 
-# 3. Get details only for the logged-in user's document
+# --------------------------------------------------
+# 3. Get Document Details
+# --------------------------------------------------
+
 @router.get("/details/{document_id}")
 def get_document_details(
     document_id: str,
@@ -129,6 +159,8 @@ def get_document_details(
     db = SessionLocal()
 
     try:
+
+        # Validate document ID
         try:
             UUID(document_id)
         except ValueError:
@@ -137,7 +169,11 @@ def get_document_details(
                 detail="Invalid document ID."
             )
 
-        # Check both document ID and owner ID
+        is_admin = is_admin_user(current_user)
+
+        user_id = str(current_user["id"])
+
+        # Verify document ownership
         document = db.execute(
             text("""
                 SELECT
@@ -153,7 +189,7 @@ def get_document_details(
             """),
             {
                 "document_id": document_id,
-                "user_id": str(current_user["id"])
+                "user_id": user_id
             }
         ).mappings().first()
 
@@ -163,23 +199,28 @@ def get_document_details(
                 detail="Document not found."
             )
 
-        chunks = db.execute(
-            text("""
-                SELECT
-                    c.chunk_index,
-                    c.content
-                FROM document_chunks c
-                INNER JOIN documents d
-                    ON d.id = c.document_id
-                WHERE c.document_id = CAST(:document_id AS UUID)
-                  AND d.user_id = CAST(:user_id AS UUID)
-                ORDER BY c.chunk_index
-            """),
-            {
-                "document_id": document_id,
-                "user_id": str(current_user["id"])
-            }
-        ).mappings().all()
+        chunks = []
+
+        # Retrieve chunk previews only for admins
+        if is_admin:
+
+            chunks = db.execute(
+                text("""
+                    SELECT
+                        c.chunk_index,
+                        c.content
+                    FROM document_chunks c
+                    INNER JOIN documents d
+                        ON d.id = c.document_id
+                    WHERE c.document_id = CAST(:document_id AS UUID)
+                      AND d.user_id = CAST(:user_id AS UUID)
+                    ORDER BY c.chunk_index
+                """),
+                {
+                    "document_id": document_id,
+                    "user_id": user_id
+                }
+            ).mappings().all()
 
         return {
             "document_id": str(document["id"]),
@@ -188,7 +229,10 @@ def get_document_details(
             "file_size": document["file_size"],
             "status": document["status"],
             "created_at": document["created_at"].isoformat(),
-            "total_chunks": len(chunks),
+
+            # Chunk information is admin-only
+            "total_chunks": len(chunks) if is_admin else None,
+
             "chunks": [
                 {
                     "chunk_index": chunk["chunk_index"],
@@ -201,8 +245,8 @@ def get_document_details(
     except HTTPException:
         raise
 
-    except Exception as error:
-        print("Document details error:", str(error))
+    except Exception:
+        print("Document details error: Unable to retrieve details.")
 
         raise HTTPException(
             status_code=500,

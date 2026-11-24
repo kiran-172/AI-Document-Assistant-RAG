@@ -15,7 +15,9 @@ from backend.database import SessionLocal
 
 
 # --------------------------------------------------
+# Router Configuration
 # --------------------------------------------------
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
@@ -43,6 +45,14 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+# --------------------------------------------------
+# Android Request Detection
+# --------------------------------------------------
+
+def is_android_request(request: Request) -> bool:
+    return request.headers.get("origin") == "https://localhost"
 
 
 # --------------------------------------------------
@@ -88,15 +98,21 @@ def create_session(db, user_id: str) -> str:
     return token
 
 
-def set_session_cookie(response: Response, token: str):
+def set_session_cookie(
+    response: Response,
+    token: str,
+    request: Request
+):
+
+    android_request = is_android_request(request)
 
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
         max_age=SESSION_DURATION_DAYS * 24 * 60 * 60,
         httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
+        secure=True if android_request else COOKIE_SECURE,
+        samesite="none" if android_request else "lax",
         path="/"
     )
 
@@ -222,7 +238,8 @@ def register_user(request: RegisterRequest):
 @router.post("/login")
 def login_user(
     request: LoginRequest,
-    response: Response
+    response: Response,
+    http_request: Request
 ):
 
     email = str(request.email).strip().lower()
@@ -269,7 +286,11 @@ def login_user(
 
         db.commit()
 
-        set_session_cookie(response, token)
+        set_session_cookie(
+            response,
+            token,
+            http_request
+        )
 
         return {
             "message": "Login successful.",
@@ -339,17 +360,21 @@ def logout_user(
         finally:
             db.close()
 
+    android_request = is_android_request(request)
+
     response.delete_cookie(
         key=SESSION_COOKIE_NAME,
         path="/",
         httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax"
+        secure=True if android_request else COOKIE_SECURE,
+        samesite="none" if android_request else "lax"
     )
 
     return {
         "message": "Logout successful."
     }
+
+
 # --------------------------------------------------
 # Admin Authorization Dependency
 # --------------------------------------------------
@@ -357,7 +382,8 @@ def logout_user(
 def require_admin(
     current_user: dict = Depends(get_current_user)
 ):
-    if current_user.get("role") != "admin":
+
+    if (current_user.get("role") or "").strip().lower() != "admin":
         raise HTTPException(
             status_code=403,
             detail="Admin access required."

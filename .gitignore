@@ -39,3 +39,16 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+
+# Node.js dependencies
+node_modules/
+
+# Capacitor and Android build files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+# Android signing files - never commit private keys
+*.jks
+*.keystore
