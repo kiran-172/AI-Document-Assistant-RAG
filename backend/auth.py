@@ -15,9 +15,7 @@ from backend.database import SessionLocal
 
 
 # --------------------------------------------------
-# Configuration
 # --------------------------------------------------
-
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
