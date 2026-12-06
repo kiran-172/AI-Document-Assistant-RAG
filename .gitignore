@@ -1,54 +1,51 @@
-
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Virtual environment
-.venv/
-venv/
-env/
-
-# Environment variables and secrets
 .env
 .env.*
 !.env.example
+*.key
+*service-account*.json
+*google-credentials*.json
+credentials/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
-# Uploaded documents
-documents/*
-!documents/.gitkeep
+# KiranAI release protection
+*.zip
+*.rar
+*.backup
+*.bak
+*.tmp
+*_backup/
+*-backup/
+backups/
+node_modules/
+android/.gradle/
+android/**/build/
+android/local.properties
+database/Backups/
+frontend/Backups/
+documents/
 
-# Logs
+# Additional release safety protections
+*.jks
+*.keystore
 *.log
+*.backup*
+*.before_*
+*_backup*
+*-backup*
+*.tmp
+env/
 logs/
-
-# Testing and cache
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-
-# IDE settings
 .vscode/
 .idea/
-
-# Operating system
 .DS_Store
 Thumbs.db
-
-# Temporary files
-*.tmp
-*.bak
-
-# Node.js dependencies
-node_modules/
-
-# Capacitor and Android build files
-android/.gradle/
 android/build/
 android/app/build/
-android/local.properties
-
-# Android signing files - never commit private keys
-*.jks
-*.keystore

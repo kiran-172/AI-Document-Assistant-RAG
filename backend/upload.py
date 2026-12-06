@@ -18,9 +18,10 @@ from sqlalchemy import text
 
 from backend.database import SessionLocal
 from backend.auth import get_current_user
+from backend.subscriptions import record_usage
 from backend.document_loader import extract_text_from_pdf
 from backend.text_chunker import split_text_into_chunks
-from backend.embeddings import generate_embedding
+from backend.embeddings import generate_embeddings_batch
 from backend.storage import (
     upload_pdf_to_storage,
     delete_pdf_from_storage
@@ -225,24 +226,22 @@ async def upload_document(
             )
 
         # --------------------------------------------------
-        # Step 8: Generate Embeddings
+        # Step 8: Generate Embeddings in Batches
         # --------------------------------------------------
 
-        embeddings = []
+        embeddings = generate_embeddings_batch(chunks)
 
-        for chunk in chunks:
+        if len(embeddings) != len(chunks):
+            raise ValueError(
+                "Embedding count does not match the number of chunks."
+            )
 
-            embedding = generate_embedding(chunk)
-
+        for embedding in embeddings:
             if len(embedding) != EXPECTED_EMBEDDING_DIMENSIONS:
-
                 raise ValueError(
                     "Unexpected embedding dimensions."
                 )
 
-            embeddings.append(embedding)
-
-        # --------------------------------------------------
         # Step 9: Upload Original PDF to Supabase Storage
         # --------------------------------------------------
 
@@ -264,112 +263,178 @@ async def upload_document(
 
         db = SessionLocal()
 
-        # --------------------------------------------------
-        # Step 11: Save Document Metadata with User Ownership
-        # --------------------------------------------------
-
-        db.execute(
-            text("""
-                INSERT INTO documents (
-                    id,
-                    filename,
-                    file_path,
-                    storage_path,
-                    content_type,
-                    file_size,
-                    status,
-                    user_id
-                )
-                VALUES (
-                    CAST(:document_id AS UUID),
-                    :filename,
-                    :file_path,
-                    :storage_path,
-                    :content_type,
-                    :file_size,
-                    :status,
-                    CAST(:user_id AS UUID)
-                )
-            """),
-            {
-                "document_id": document_id,
-                "filename": original_filename,
-                "file_path": storage_path,
-                "storage_path": storage_path,
-                "content_type": "application/pdf",
-                "file_size": size,
-                "status": "processing",
-                "user_id": user_id
-            }
-        )
-
-        # --------------------------------------------------
-        # Step 12: Save Chunks and Embeddings
-        # --------------------------------------------------
-
-        for index, chunk in enumerate(chunks):
-
-            embedding = embeddings[index]
-
-            embedding_string = (
-                "[" + ",".join(str(value) for value in embedding) + "]"
+        # Keep quota checks, document rows, chunks and usage accounting in
+        # one transaction. A failed insert/commit rolls back the usage record.
+        with db.begin():
+            # Serialize document-capacity checks across simultaneous uploads.
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))"),
+                {"lock_key": f"kiranai-document-capacity:{user_id}"},
             )
 
-            chunk_metadata = json.dumps({
-                "source": safe_filename,
-                "chunk_index": index,
-                "user_id": user_id
-            })
+            limits_row = db.execute(
+                text("""
+                    SELECT e.limits
+                    FROM plan_entitlements e
+                    WHERE e.plan_id = COALESCE(
+                        (
+                            SELECT s.plan_id
+                            FROM user_subscriptions s
+                            WHERE s.user_id = CAST(:uid AS UUID)
+                              AND s.status = 'active'
+                              AND s.current_period_end > CURRENT_TIMESTAMP
+                            ORDER BY s.current_period_end DESC
+                            LIMIT 1
+                        ),
+                        'free'
+                    )
+                """),
+                {"uid": user_id},
+            ).mappings().first()
+
+            limits = limits_row["limits"] if limits_row else {}
+            if isinstance(limits, str):
+                limits = json.loads(limits)
+
+            document_count = db.execute(
+                text("""
+                    SELECT COUNT(*)
+                    FROM documents
+                    WHERE user_id = CAST(:uid AS UUID)
+                """),
+                {"uid": user_id},
+            ).scalar_one()
+
+            max_documents = limits.get("max_documents")
+            if max_documents is not None and int(document_count) >= int(max_documents):
+                raise HTTPException(
+                    status_code=429,
+                    detail="max_documents plan limit reached. Delete a document or upgrade your plan.",
+                )
+
+            current_storage = db.execute(
+                text("""
+                    SELECT COALESCE(SUM(file_size), 0)
+                    FROM documents
+                    WHERE user_id = CAST(:uid AS UUID)
+                """),
+                {"uid": user_id},
+            ).scalar_one()
+
+            storage_limit = limits.get("storage_bytes")
+            if storage_limit is not None and int(current_storage) + size > int(storage_limit):
+                raise HTTPException(
+                    status_code=429,
+                    detail="storage_bytes plan limit reached. Delete documents or upgrade your plan.",
+                )
+
+            record_usage(db, user_id, "monthly_uploads", 1)
+
+            # --------------------------------------------------
+            # Step 11: Save Document Metadata with User Ownership
+            # --------------------------------------------------
 
             db.execute(
                 text("""
-                    INSERT INTO document_chunks (
-                        document_id,
-                        chunk_index,
-                        content,
-                        embedding,
-                        metadata
+                    INSERT INTO documents (
+                        id,
+                        filename,
+                        file_path,
+                        storage_path,
+                        content_type,
+                        file_size,
+                        status,
+                        user_id
                     )
                     VALUES (
                         CAST(:document_id AS UUID),
-                        :chunk_index,
-                        :content,
-                        CAST(:embedding AS vector),
-                        CAST(:metadata AS jsonb)
+                        :filename,
+                        :file_path,
+                        :storage_path,
+                        :content_type,
+                        :file_size,
+                        :status,
+                        CAST(:user_id AS UUID)
                     )
                 """),
                 {
                     "document_id": document_id,
-                    "chunk_index": index,
-                    "content": chunk,
-                    "embedding": embedding_string,
-                    "metadata": chunk_metadata
+                    "filename": original_filename,
+                    "file_path": storage_path,
+                    "storage_path": storage_path,
+                    "content_type": "application/pdf",
+                    "file_size": size,
+                    "status": "processing",
+                    "user_id": user_id
                 }
             )
 
-        # --------------------------------------------------
-        # Step 13: Update Document Status
-        # --------------------------------------------------
+            # --------------------------------------------------
+            # Step 12: Save Chunks and Embeddings
+            # --------------------------------------------------
 
-        db.execute(
-            text("""
-                UPDATE documents
-                SET status = :status
-                WHERE id = CAST(:document_id AS UUID)
-                  AND user_id = CAST(:user_id AS UUID)
-            """),
-            {
-                "status": "processed",
-                "document_id": document_id,
-                "user_id": user_id
-            }
-        )
+            for index, chunk in enumerate(chunks):
 
-        # --------------------------------------------------
-        # Step 14: Commit Database Transaction
-        # --------------------------------------------------
+                embedding = embeddings[index]
 
-        db.commit()
+                embedding_string = (
+                    "[" + ",".join(str(value) for value in embedding) + "]"
+                )
+
+                chunk_metadata = json.dumps({
+                    "source": safe_filename,
+                    "chunk_index": index,
+                    "user_id": user_id
+                })
+
+                db.execute(
+                    text("""
+                        INSERT INTO document_chunks (
+                            document_id,
+                            chunk_index,
+                            content,
+                            embedding,
+                            metadata
+                        )
+                        VALUES (
+                            CAST(:document_id AS UUID),
+                            :chunk_index,
+                            :content,
+                            CAST(:embedding AS vector),
+                            CAST(:metadata AS jsonb)
+                        )
+                    """),
+                    {
+                        "document_id": document_id,
+                        "chunk_index": index,
+                        "content": chunk,
+                        "embedding": embedding_string,
+                        "metadata": chunk_metadata
+                    }
+                )
+
+            # --------------------------------------------------
+            # Step 13: Update Document Status
+            # --------------------------------------------------
+
+            db.execute(
+                text("""
+                    UPDATE documents
+                    SET status = :status
+                    WHERE id = CAST(:document_id AS UUID)
+                      AND user_id = CAST(:user_id AS UUID)
+                """),
+                {
+                    "status": "processed",
+                    "document_id": document_id,
+                    "user_id": user_id
+                }
+            )
+
+            # --------------------------------------------------
+            # Step 14: Commit Database Transaction
+            # --------------------------------------------------
+
 
         logger.info(
             "Document uploaded successfully. Document ID: %s",

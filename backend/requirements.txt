@@ -18,3 +18,9 @@ google-genai
 langchain
 langchain-google-genai
 langchain-text-splitters
+
+# Multilingual cloud speech output (Kannada, English, Hindi)
+google-cloud-texttospeech
+
+pwdlib[argon2]
+email-validator

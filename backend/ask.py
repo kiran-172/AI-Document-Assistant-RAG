@@ -8,6 +8,7 @@ from sqlalchemy import text
 from backend.database import SessionLocal
 from backend.rag_pipeline import generate_answer
 from backend.auth import get_current_user
+from backend.subscriptions import record_usage
 
 
 router = APIRouter(
@@ -41,6 +42,7 @@ def ask_question(
     request: QuestionRequest,
     current_user: dict = Depends(get_current_user)
 ):
+    db = SessionLocal()
     try:
         if request.document_id:
             try:
@@ -51,12 +53,16 @@ def ask_question(
                     detail="Invalid document ID."
                 )
 
-        return generate_answer(
-            question=request.question,
-            top_k=request.top_k,
-            document_id=request.document_id,
-            user_id=str(current_user["id"])
-        )
+        # If RAG fails, the transaction rolls back and no question is charged.
+        with db.begin():
+            record_usage(db, str(current_user["id"]), "monthly_questions", 1)
+            result = generate_answer(
+                question=request.question,
+                top_k=request.top_k,
+                document_id=request.document_id,
+                user_id=str(current_user["id"])
+            )
+        return result
 
     except HTTPException:
         raise
@@ -69,11 +75,13 @@ def ask_question(
 
     except Exception:
         print("RAG API error: Unable to generate answer.")
-
         raise HTTPException(
             status_code=500,
             detail="Unable to generate an answer. Please try again."
         )
+    finally:
+        db.close()
+
 
 
 # --------------------------------------------------

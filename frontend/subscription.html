@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiranAI Premium</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080f25;--panel:#101b38;--line:#2a3966;--muted:#aab8d7;--text:#f5f7ff;--purple:#873cff;--cyan:#45dfff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#241064 0,transparent 35%),var(--bg);color:var(--text);font:15px Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}.brand{font-size:22px;font-weight:800}.brand span{color:#a98aff}.link{color:#c6d4ff;text-decoration:none;border:1px solid var(--line);padding:10px 14px;border-radius:10px}
+.hero{text-align:center;margin:30px auto 34px;max-width:720px}.eyebrow{color:#75e8ff;font-weight:700;letter-spacing:2px;font-size:11px}.hero h1{font-size:clamp(32px,6vw,52px);margin:12px 0}.hero p{color:var(--muted);line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:850px;margin:0 auto}.card{background:linear-gradient(150deg,#121f42,#0e1731);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 18px 55px #0004}.card.premium{border-color:#8650ff;box-shadow:0 0 0 1px #7542e655,0 20px 60px #4a20a733;position:relative}.tag{display:inline-block;background:#43218a;color:#e7d9ff;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:700}.price{font-size:38px;font-weight:800;margin:16px 0 4px}.price small{font-size:13px;color:var(--muted);font-weight:500}.desc{color:var(--muted);min-height:44px;line-height:1.5}.features{list-style:none;padding:0;margin:22px 0}.features li{padding:9px 0;border-bottom:1px solid #ffffff12;color:#dfe7ff}.features li:before{content:"✓";color:var(--cyan);font-weight:800;margin-right:10px}.btn{width:100%;border:0;border-radius:11px;padding:14px 16px;color:white;background:linear-gradient(100deg,#8e35ff,#5538dc);font-weight:750;cursor:pointer}.btn.secondary{background:#26365f}.btn:disabled{opacity:.55;cursor:not-allowed}.status{max-width:850px;margin:22px auto 0;padding:14px;border-radius:12px;background:#121f3c;color:#cbd8fa;display:none;line-height:1.5}.account{max-width:850px;margin:20px auto;background:#101b38;border:1px solid var(--line);padding:18px;border-radius:14px;color:#dce5ff;line-height:1.7}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.hero{margin-top:18px}.top{margin-bottom:20px}.card{padding:22px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">✦ Kiran<span>AI</span></div><a class="link" href="/app">← Back to workspace</a></header>
+<section class="hero"><div class="eyebrow">YOUR AI WORKSPACE, UNLOCKED</div><h1>Choose your KiranAI plan</h1><p>Start with the essentials for free, or unlock higher limits and advanced productivity features with Premium.</p></section>
+<section class="grid">
+<article class="card"><span class="tag">GET STARTED</span><h2>Free</h2><div class="price">₹0 <small>/ forever</small></div><p class="desc">Core KiranAI tools for everyday document work.</p>
+<ul class="features"><li>100 AI questions per month</li><li>10 document uploads per month</li><li>100 MB document storage</li><li>Basic document chat</li><li>Core workspace tools</li></ul><button class="btn secondary" disabled>Included with your account</button></article>
+<article class="card premium"><span class="tag">KIRANAI PREMIUM</span><h2>Premium</h2><div class="price" id="premiumPrice">₹59 <small>/ month</small></div><p class="desc">More capacity and advanced AI tools for power users.</p>
+<ul class="features"><li>2,000 AI questions per month</li><li>200 document uploads per month</li><li>10 GB document storage</li><li>Voice assistant allowance</li><li>Advanced reports and automation</li></ul><button class="btn" id="upgradeBtn">Upgrade to Premium</button></article>
+</section>
+<div class="account" id="accountBox">Loading your subscription…</div><div class="status" id="status"></div>
+</main>
+<script>
+const statusBox=document.getElementById("status"), upgradeBtn=document.getElementById("upgradeBtn");
+function show(message,isError=false){statusBox.style.display="block";statusBox.textContent=message;statusBox.style.border=isError?"1px solid #a94360":"1px solid #345b83";}
+const IS_NATIVE_APP =
+    window.Capacitor?.isNativePlatform?.() === true ||
+    window.location.hostname === "localhost";
+
+const API_BASE = IS_NATIVE_APP
+    ? "https://ai-document-assistant-rag-660a.onrender.com"
+    : window.location.origin;
+async function api(path,options={}){const r=await fetch(`${API_BASE}${path}`,{credentials:"include",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||"Request failed.");return d;}
+async function load(){try{const [me,plans,usage]=await Promise.all([api("/subscriptions/me"),api("/subscriptions/plans"),api("/subscriptions/usage")]);const s=me.subscription;document.getElementById("accountBox").innerHTML=`<strong>Current plan:</strong> ${s.plan_name} · <strong>Status:</strong> ${s.status}<br><strong>Renewal / expiry:</strong> ${s.current_period_end?new Date(s.current_period_end).toLocaleDateString():"—"}<br><strong>This month:</strong> ${Object.entries(usage.usage||{}).map(([k,v])=>`${k}: ${v}`).join(" · ")||"No usage recorded yet"}`;const premium=plans.plans.find(p=>p.id==="premium");if(premium){document.getElementById("premiumPrice").innerHTML=`₹${(premium.price_paise/100).toFixed(0)} <small>/ ${premium.billing_interval}</small>`;}}catch(e){document.getElementById("accountBox").textContent=e.message;}}
+upgradeBtn.addEventListener("click",async()=>{upgradeBtn.disabled=true;try{const order=await api("/subscriptions/checkout",{method:"POST",body:"{}"});if(!window.Razorpay)throw new Error("Razorpay Checkout did not load. Check your internet connection.");const checkout=new Razorpay({key:order.key_id,amount:order.amount,currency:order.currency,name:order.name,description:order.description,order_id:order.order_id,prefill:order.prefill,theme:{color:"#873cff"},handler:async response=>{try{const result=await api("/subscriptions/verify-payment",{method:"POST",body:JSON.stringify(response)});show(result.message);await load();}catch(e){show(e.message,true);}}});checkout.on("payment.failed",response=>show(response.error?.description||"Payment failed. No Premium access was granted.",true));checkout.open();}catch(e){show(e.message,true);}finally{upgradeBtn.disabled=false;}});
+load();
+</script></body></html>

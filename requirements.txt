@@ -23,3 +23,7 @@ langchain-text-splitters
 pwdlib[argon2]
 email-validator
 supabase
+
+tavily-python
+
+google-cloud-texttospeech

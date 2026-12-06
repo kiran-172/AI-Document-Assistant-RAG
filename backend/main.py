@@ -1,3 +1,5 @@
+from pathlib import Path
+from dotenv import load_dotenv
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +11,16 @@ from backend.upload import router as upload_router
 from backend.ask import router as ask_router
 from backend.monitoring import get_database_monitoring
 from backend.auth import router as auth_router, require_admin
+from backend.assistant import router as assistant_router
+from backend.memory import router as memory_router
+from backend.speech import router as speech_router
+from backend.dashboard import router as dashboard_router
+from backend.admin import router as admin_router
+from backend.calendar import router as calendar_router
+from backend.subscriptions import router as subscriptions_router
+
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 # --------------------------------------------------
@@ -102,6 +114,13 @@ def database_monitoring(
 
 app.include_router(upload_router)
 app.include_router(ask_router)
+app.include_router(assistant_router)
+app.include_router(memory_router)
+app.include_router(speech_router)
+app.include_router(dashboard_router)
+app.include_router(admin_router)
+app.include_router(calendar_router)
+app.include_router(subscriptions_router)
 
 
 # --------------------------------------------------

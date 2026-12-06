@@ -6,9 +6,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>KiranAI — AI Document Assistant</title>
+    <title>KiranAI - AI Document Assistant</title>
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="calendar.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,20 +23,28 @@
 <section id="authScreen" class="auth-screen">
     <div class="auth-shell">
         <div class="auth-brand-panel">
-            <img src="assets/kiranai-logo.png" alt="K-AI KiranAI logo" class="auth-logo">
-            <div class="auth-brand-copy">
-                <span class="auth-kicker">AI DOCUMENT ASSISTANT</span>
-                <h1>KiranAI</h1>
-                <p class="auth-tagline">Your Documents. Your Knowledge. Powered by AI.</p>
-                <p class="auth-description">Turn your PDFs into a searchable knowledge workspace. Upload documents, ask questions and explore grounded answers with source references.</p>
+            <div class="auth-brand-heading">
+                <img src="assets/kiranai-logo.png" alt="KiranAI logo" class="auth-logo">
+                <div class="auth-brand-copy">
+                    <h1>KiranAI</h1>
+                    <span class="auth-kicker">AI DOCUMENT ASSISTANT</span>
+                </div>
             </div>
-            <div class="auth-tech">POWERED BY GEMINI · FASTAPI · NEON · PGVECTOR</div>
+            <h2 class="auth-hero-title">Your Documents. Your Knowledge.<br>One AI Workspace.</h2>
+            <p class="auth-description">Transform your PDFs and documents into an intelligent knowledge workspace. Ask questions, discover information and get answers grounded in your documents.</p>
+            <div class="auth-feature-grid">
+                <article class="auth-feature-card"><span class="auth-feature-icon">&#x2315;</span><div><strong>Smart PDF Search</strong><p>Find answers instantly<br>from your documents</p></div></article>
+                <article class="auth-feature-card"><span class="auth-feature-icon">&#x2667;</span><div><strong>AI-Powered Answers</strong><p>Get accurate, contextual<br>responses</p></div></article>
+                <article class="auth-feature-card"><span class="auth-feature-icon">&#x25A4;</span><div><strong>Document Chat</strong><p>Talk to your documents<br>in natural language</p></div></article>
+                <article class="auth-feature-card"><span class="auth-feature-icon">&#x25B1;</span><div><strong>Source References</strong><p>See exact sources for<br>every answer</p></div></article>
+            </div>
+            <div class="auth-tech"><span>&#x2667; Private &amp; Secure</span><i></i><span>Your Own Workspace</span><i></i><span>&#x2B21; Powered by AI</span></div>
         </div>
         <div class="auth-form-panel">
             <div class="auth-mobile-brand"><img src="assets/kiranai-logo.png" alt="KiranAI logo"><strong>KiranAI</strong></div>
             <div class="auth-theme-row">
                 <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch theme">
-                    <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+                    <span class="theme-toggle-icon" aria-hidden="true">&#x1F319;</span>
                     <span class="theme-toggle-label">Dark mode</span>
                 </button>
             </div>
@@ -59,7 +68,9 @@
                 <span class="auth-kicker">GET STARTED</span>
                 <h2>Create your account</h2>
                 <p class="auth-subtitle">Your documents stay separated from other users.</p>
-                <label for="registerEmail">Email address</label>
+                <label for="registerFullName">Full Name</label>
+<input id="registerFullName" type="text" autocomplete="name" minlength="2" maxlength="120" placeholder="Enter your full name" required>
+<label for="registerEmail">Email address</label>
                 <input id="registerEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
                 <label for="registerPassword">Password</label>
                 <input id="registerPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" required>
@@ -68,7 +79,30 @@
                 <p id="registerMessage" class="auth-message" aria-live="polite"></p>
                 <small>Registration creates a standard user account. Admin access is assigned separately.</small>
             </form>
-            <div class="auth-footer">© <span id="authYear"></span> KiranAI. Your knowledge, organized.</div>
+            <form id="verifyEmailForm" class="auth-form" hidden>
+                <span class="auth-kicker">EMAIL VERIFICATION</span>
+                <h2>Verify your email</h2>
+                <p class="auth-subtitle">Enter the 6-digit verification code sent to your email address.</p>
+
+                <label for="verifyEmail">Email address</label>
+                <input id="verifyEmail" type="email" autocomplete="email" required>
+
+                <label for="verificationCode">Verification code</label>
+                <input id="verificationCode" type="text" inputmode="numeric"
+                       pattern="[0-9]{6}" minlength="6" maxlength="6"
+                       placeholder="Enter 6-digit code" required>
+
+                <button type="submit" class="auth-submit" id="verifyEmailSubmit">
+                    Verify email
+                </button>
+
+                <button type="button" class="auth-tab" id="resendVerificationBtn">
+                    Resend verification code
+                </button>
+
+                <p id="verificationMessage" class="auth-message" aria-live="polite"></p>
+            </form>
+            <div class="auth-footer">&#169; <span id="authYear"></span> KiranAI. Your knowledge, organized.</div>
         </div>
     </div>
 </section>
@@ -93,38 +127,74 @@
 
         <nav class="sidebar-nav">
 
-            <a href="#dashboard" class="nav-item active">
-                <span class="nav-icon">▦</span>
-                <span>Dashboard</span>
+            <a href="#centralAssistant" class="nav-item active">
+                <span class="nav-icon" aria-hidden="true"></span>
+                <span>AI Assistant</span>
             </a>
 
+            <a href="#dashboard" class="nav-item">
+                <span class="nav-icon" aria-hidden="true"></span>
+                <span>Dashboard</span>
+            </a>
+            <a href="subscription.html" class="nav-item">
+                <span class="nav-icon premium-nav-icon" aria-hidden="true">
+    <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 10 L10 15 L16 5 L22 15 L28 10 L25 26 L7 26 Z"
+              fill="none" stroke="url(#premiumGold)" stroke-width="2"
+              stroke-linejoin="round"/>
+        <path d="M7 22 H25" stroke="#F6C453" stroke-width="1.5"/>
+        <defs>
+            <linearGradient id="premiumGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FFF0A6"/>
+                <stop offset="50%" stop-color="#F6C453"/>
+                <stop offset="100%" stop-color="#D99525"/>
+            </linearGradient>
+        </defs>
+        <circle cx="4" cy="9" r="2" fill="#F6C453"/>
+        <circle cx="16" cy="4" r="2" fill="#FFF0A6"/>
+        <circle cx="28" cy="9" r="2" fill="#F6C453"/>
+    </svg>
+</span>
+                <span>Plans &amp; Premium</span>
+            </a>
+
+            <a href="#adminDashboard" class="nav-item" id="adminDashboardNav" hidden>
+                <span class="nav-icon" aria-hidden="true"></span>
+                <span>Admin Dashboard</span>
+            </a>
             <a href="#upload" class="nav-item">
-                <span class="nav-icon">⇧</span>
+                <span class="nav-icon" aria-hidden="true"></span>
                 <span>Upload Documents</span>
             </a>
 
             <a href="#documents" class="nav-item">
-                <span class="nav-icon">▤</span>
+                <span class="nav-icon" aria-hidden="true"></span>
                 <span>My Documents</span>
             </a>
 
             <a href="#assistant" class="nav-item">
-                <span class="nav-icon">✧</span>
-                <span>AI Assistant</span>
+                <span class="nav-icon" aria-hidden="true"></span>
+                <span>Document Q&amp;A</span>
             </a>
 
             <!-- NEW: Database Monitoring -->
-            <a href="#monitoring" class="nav-item">
-                <span class="nav-icon">▣</span>
-                <span>Admin · Database Monitoring</span>
+            <a href="#monitoring" class="nav-item" id="adminMonitoringNav" hidden>
+                <span class="nav-icon" aria-hidden="true"></span>
+                <span>Admin - Database Monitoring</span>
             </a>
 
-        </nav>
+
+            <a href="#calendar" class="nav-item">
+                <span class="nav-icon calendar-nav-icon" aria-hidden="true"></span>
+                <span>Calendar &amp; Reminders</span>
+            </a>
+
+</nav>
 
         <div class="sidebar-bottom">
 
             <div class="sidebar-tip">
-                <div class="tip-icon">✦</div>
+                <div class="tip-icon">AI</div>
 
                 <strong>Your AI workspace</strong>
 
@@ -180,7 +250,7 @@
             <div class="topbar-right">
 
                 <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch theme">
-                    <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+                    <span class="theme-toggle-icon" aria-hidden="true">&#x1F319;</span>
                     <span class="theme-toggle-label">Dark mode</span>
                 </button>
 
@@ -201,6 +271,59 @@
 
 
         <div class="page-content">
+
+            <!-- Central AI Assistant -->
+            <section class="content-card central-assistant" id="centralAssistant">
+                <div class="section-header central-assistant-heading">
+                    <div>
+                        <div class="section-eyebrow">YOUR PERSONAL AI WORKSPACE</div>
+                        <h2>AI Assistant</h2>
+                        <p>Ask questions, explore ideas, and continue previous conversations.</p>
+                    </div>
+                    <button type="button" class="central-new-chat" id="newAssistantChat">+ New chat</button>
+                </div>
+
+                <div class="central-chat-layout">
+                    <aside class="central-chat-sidebar" aria-label="Conversation history">
+                        <div class="central-history-heading">
+                            <strong>Recent conversations</strong>
+                            <button type="button" id="refreshAssistantHistory" class="central-icon-button" aria-label="Refresh conversations" title="Refresh">&#x21BB;</button>
+                        </div>
+                        <div id="assistantConversationList" class="central-conversation-list" aria-live="polite">
+                            <p class="central-muted">Your conversations will appear here.</p>
+                        </div>
+                    </aside>
+
+                    <div class="central-chat-main">
+                        <div id="assistantChatMessages" class="central-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+                            <div class="central-empty-state">
+                                <div class="central-empty-icon">&#x2726;</div>
+                                <h3>What would you like help with?</h3>
+                                <p>Ask a question or tell me what you are working on.</p>
+                            </div>
+                        </div>
+                        <div id="assistantChatStatus" class="central-chat-status" role="status" aria-live="polite"></div>
+                        <div class="central-voice-controls" aria-label="Voice assistant controls">
+                            <label for="assistantVoiceLanguage">Speech language</label>
+                            <select id="assistantVoiceLanguage">
+                                <option value="en-IN">English (India)</option>
+                                <option value="kn-IN">Kannada</option>
+                                <option value="hi-IN">Hindi</option>
+                            </select>
+                            <button type="button" id="assistantMicButton" aria-pressed="false" title="Start voice input">&#x1F399; Start speaking</button>
+                            <button type="button" id="assistantPlaySpeechButton" title="Play spoken response" disabled>&#x25B6; Play response</button>
+                            <button type="button" id="assistantStopSpeakingButton" title="Stop spoken response" disabled>&#x25A0; Stop audio</button>
+                            <span id="assistantVoiceStatus" role="status" aria-live="polite">Voice input is available when your browser supports it.</span>
+                        </div>
+                        <form id="assistantChatForm" class="central-chat-composer">
+                            <label class="sr-only" for="assistantChatInput">Message AI Assistant</label>
+                            <textarea id="assistantChatInput" rows="2" maxlength="4000" placeholder="Message your AI assistant..." required></textarea>
+                            <button type="submit" id="assistantSendButton">Send</button>
+                            <div class="central-composer-hint">Enter to send &#183; Shift + Enter for a new line. Voice transcripts can be edited before sending.</div>
+                        </form>
+                    </div>
+                </div>
+            </section>
 
             <!-- Welcome -->
             <section class="welcome-section" id="dashboard">
@@ -223,66 +346,366 @@
                 </div>
 
                 <a href="#upload" class="primary-link">
-                    ＋ Upload PDF
+                    &#x2191; Upload PDF
                 </a>
 
             </section>
 
 
             <!-- Dashboard Statistics -->
-            <section class="stats-grid">
+            <section class="stats-grid dashboard-stats-grid">
 
-                <div class="stat-card">
-
+                <div class="stat-card dashboard-stat-card">
                     <div class="stat-top">
                         <span>Total Documents</span>
-                        <div class="stat-icon purple">▤</div>
+                        <div class="stat-icon purple">#</div>
                     </div>
-
                     <strong id="totalDocuments">0</strong>
-
-                    <small>
-                        Documents in your workspace
-                    </small>
-
+                    <small>Documents in your workspace</small>
                 </div>
 
-
-                <div class="stat-card">
-
+                <div class="stat-card dashboard-stat-card">
                     <div class="stat-top">
                         <span>Processed Documents</span>
-                        <div class="stat-icon green">✓</div>
+                        <div class="stat-icon green">OK</div>
                     </div>
-
                     <strong id="processedDocuments">0</strong>
-
-                    <small>
-                        Successfully processed
-                    </small>
-
+                    <small>Successfully processed</small>
                 </div>
 
-
-                <div class="stat-card">
-
+                <div class="stat-card dashboard-stat-card">
                     <div class="stat-top">
-                        <span>AI Assistant</span>
-                        <div class="stat-icon blue">✧</div>
+                        <span>AI Conversations</span>
+                        <div class="stat-icon blue">AI</div>
+                    </div>
+                    <strong id="dashboardConversations">0</strong>
+                    <small>Total conversations</small>
+                </div>
+
+                <div class="stat-card dashboard-stat-card">
+                    <div class="stat-top">
+                        <span>Storage Used</span>
+                        <div class="stat-icon purple">#</div>
+                    </div>
+                    <strong id="dashboardStorage">0 B</strong>
+                    <small>Uploaded document storage</small>
+                </div>
+
+            </section>
+
+            <!-- Dashboard Activity -->
+            <section class="dashboard-content-grid">
+
+                <div class="content-card dashboard-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <div class="section-eyebrow">YOUR KNOWLEDGE BASE</div>
+                            <h2>Document Overview</h2>
+                            <p>Track your document processing activity.</p>
+                        </div>
+                        <a href="#documents" class="dashboard-text-link">
+                            View documents &gt;
+                        </a>
                     </div>
 
-                    <strong class="ready-text">Ready</strong>
+                    <div class="dashboard-progress-list">
+                        <div class="dashboard-progress-item">
+                            <div class="dashboard-progress-label">
+                                <span>Processed</span>
+                                <strong id="dashboardProcessedCount">0</strong>
+                            </div>
+                            <div class="dashboard-progress-track">
+                                <div id="dashboardProcessedBar"
+                                     class="dashboard-progress-fill processed-fill"></div>
+                            </div>
+                        </div>
 
-                    <small>
-                        Ask questions from your PDFs
-                    </small>
+                        <div class="dashboard-progress-item">
+                            <div class="dashboard-progress-label">
+                                <span>Processing</span>
+                                <strong id="dashboardProcessingCount">0</strong>
+                            </div>
+                            <div class="dashboard-progress-track">
+                                <div id="dashboardProcessingBar"
+                                     class="dashboard-progress-fill processing-fill"></div>
+                            </div>
+                        </div>
 
+                        <div class="dashboard-progress-item">
+                            <div class="dashboard-progress-label">
+                                <span>Failed</span>
+                                <strong id="dashboardFailedCount">0</strong>
+                            </div>
+                            <div class="dashboard-progress-track">
+                                <div id="dashboardFailedBar"
+                                     class="dashboard-progress-fill failed-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-chunk-summary">
+                        <span>Knowledge chunks</span>
+                        <strong id="dashboardTotalChunks">0</strong>
+                    </div>
+                </div>
+
+                <div class="content-card dashboard-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <div class="section-eyebrow">QUICK ACCESS</div>
+                            <h2>Your AI Workspace</h2>
+                            <p>Continue where you left off.</p>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-quick-actions">
+                        <a href="#centralAssistant" class="dashboard-action">
+                            <span class="dashboard-action-icon">AI</span>
+                            <span>
+                                <strong>AI Assistant</strong>
+                                <small>Chat with your AI</small>
+                            </span>
+                            <span class="dashboard-action-arrow">&gt;</span>
+                        </a>
+
+                        <a href="#upload" class="dashboard-action">
+                            <span class="dashboard-action-icon">AI</span>
+                            <span>
+                                <strong>Upload Documents</strong>
+                                <small>Add PDF files</small>
+                            </span>
+                            <span class="dashboard-action-arrow">&gt;</span>
+                        </a>
+
+                        <a href="#assistant" class="dashboard-action">
+                            <span class="dashboard-action-icon">AI</span>
+                            <span>
+                                <strong>Document Q&A</strong>
+                                <small>Ask questions from PDFs</small>
+                            </span>
+                            <span class="dashboard-action-arrow">&gt;</span>
+                        </a>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Recent Activity -->
+            <section class="dashboard-content-grid dashboard-recent-grid">
+
+                <div class="content-card dashboard-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <div class="section-eyebrow">LATEST UPLOADS</div>
+                            <h2>Recent Documents</h2>
+                        </div>
+                        <a href="#documents" class="dashboard-text-link">
+                            View all &gt;
+                        </a>
+                    </div>
+
+                    <div id="dashboardRecentDocuments"
+                         class="dashboard-activity-list">
+                        <p class="dashboard-empty-state">
+                            Loading recent documents...
+                        </p>
+                    </div>
+                </div>
+
+                <div class="content-card dashboard-panel">
+                    <div class="dashboard-panel-heading">
+                        <div>
+                            <div class="section-eyebrow">YOUR AI HISTORY</div>
+                            <h2>Recent Conversations</h2>
+                        </div>
+                        <a href="#centralAssistant" class="dashboard-text-link">
+                            Open assistant &gt;
+                        </a>
+                    </div>
+
+                    <div id="dashboardRecentConversations"
+                         class="dashboard-activity-list">
+                        <p class="dashboard-empty-state">
+                            Loading recent conversations...
+                        </p>
+                    </div>
                 </div>
 
             </section>
 
 
             <!-- Upload Documents -->
+            <!-- Upload Documents -->
+            <!-- KIRANAI ADMIN DASHBOARD - REDESIGNED -->
+            <section class="content-card admin-dashboard" id="adminDashboard">
+
+                <div class="admin-hero">
+                    <div class="admin-hero-copy">
+                        <div class="admin-eyebrow">
+                            <span class="admin-eyebrow-dot"></span>
+                            KIRANAI CONTROL CENTER
+                        </div>
+                        <h1>Welcome back, <span>Administrator.</span></h1>
+                        <p>Monitor your platform, manage activity and keep your AI workspace running smoothly.</p>
+                        <div class="admin-hero-meta">
+                            <span class="admin-live-indicator"></span>
+                            Administration overview
+                        </div>
+                    </div>
+
+                    <div class="admin-hero-actions">
+                        <span class="admin-role-chip">ADMINISTRATOR</span>
+                        <button type="button" class="secondary-btn"
+                                id="refreshAdminDashboardBtn">
+                            <span aria-hidden="true">&#x21BB;</span> Refresh overview
+                        </button>
+                    </div>
+                    <div class="admin-hero-decoration" aria-hidden="true">K</div>
+                </div>
+
+                <div id="adminDashboardStatus" class="admin-status-banner"
+                     role="status" aria-live="polite">
+                    Loading administration statistics...
+                </div>
+
+                <div class="admin-section-heading">
+                    <div>
+                        <span class="admin-section-kicker">PLATFORM OVERVIEW</span>
+                        <h2>Key performance indicators</h2>
+                        <p>Your platform statistics at a glance.</p>
+                    </div>
+                    <span class="admin-section-label">LIVE SUMMARY</span>
+                </div>
+
+                <div class="admin-primary-grid">
+
+                    <article class="admin-primary-card admin-card-users">
+                        <div class="admin-card-top">
+                            <span class="admin-card-icon" aria-hidden="true">&#x2659;</span>
+                            <span class="admin-card-caption">USER BASE</span>
+                        </div>
+                        <span class="admin-card-title">Total registered users</span>
+                        <strong id="adminTotalUsers">--</strong>
+                        <small>All registered accounts</small>
+                    </article>
+
+                    <article class="admin-primary-card admin-card-documents">
+                        <div class="admin-card-top">
+                            <span class="admin-card-icon" aria-hidden="true">&#x25A4;</span>
+                            <span class="admin-card-caption">KNOWLEDGE BASE</span>
+                        </div>
+                        <span class="admin-card-title">Total documents</span>
+                        <strong id="adminTotalDocuments">--</strong>
+                        <small>Uploaded across the platform</small>
+                    </article>
+
+                    <article class="admin-primary-card admin-card-ai">
+                        <div class="admin-card-top">
+                            <span class="admin-card-icon" aria-hidden="true">&#x2726;</span>
+                            <span class="admin-card-caption">AI ACTIVITY</span>
+                        </div>
+                        <span class="admin-card-title">Total conversations</span>
+                        <strong id="adminTotalConversations">--</strong>
+                        <small>Across all conversations</small>
+                    </article>
+
+                    <article class="admin-primary-card admin-card-storage">
+                        <div class="admin-card-top">
+                            <span class="admin-card-icon" aria-hidden="true">&#x25A3;</span>
+                            <span class="admin-card-caption">PLATFORM STORAGE</span>
+                        </div>
+                        <span class="admin-card-title">Storage used</span>
+                        <strong id="adminStorageUsed">--</strong>
+                        <small>Document file storage</small>
+                    </article>
+
+                </div>
+
+                <div class="admin-section-heading admin-secondary-heading">
+                    <div>
+                        <span class="admin-section-kicker">DETAILED STATISTICS</span>
+                        <h2>Workspace insights</h2>
+                        <p>More details about users, documents and AI activity.</p>
+                    </div>
+                </div>
+
+                <div class="admin-secondary-grid">
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x25CF;</span>
+                        <div><small>Active users</small>
+                            <strong id="adminActiveUsers">--</strong></div>
+                        <span class="admin-secondary-note">Active accounts</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x25CB;</span>
+                        <div><small>Inactive users</small>
+                            <strong id="adminInactiveUsers">--</strong></div>
+                        <span class="admin-secondary-note">Inactive accounts</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x2659;</span>
+                        <div><small>Administrator accounts</small>
+                            <strong id="adminTotalAdmins">--</strong></div>
+                        <span class="admin-secondary-note">Admin role accounts</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x2197;</span>
+                        <div><small>New registrations</small>
+                            <strong id="adminNewRegistrations">--</strong></div>
+                        <span class="admin-secondary-note">Last 7 days</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x2713;</span>
+                        <div><small>Processed documents</small>
+                            <strong id="adminProcessedDocuments">--</strong></div>
+                        <span class="admin-secondary-note">Successfully processed</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x25F7;</span>
+                        <div><small>Processing documents</small>
+                            <strong id="adminProcessingDocuments">--</strong></div>
+                        <span class="admin-secondary-note">Currently processing</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">!</span>
+                        <div><small>Failed documents</small>
+                            <strong id="adminFailedDocuments">--</strong></div>
+                        <span class="admin-secondary-note">Require attention</span>
+                    </article>
+
+                    <article class="admin-secondary-card">
+                        <span class="admin-secondary-icon">&#x2726;</span>
+                        <div><small>Total AI messages</small>
+                            <strong id="adminTotalMessages">--</strong></div>
+                        <span class="admin-secondary-note">Across all conversations</span>
+                    </article>
+
+                </div>
+
+                <div class="admin-bottom-panel">
+                    <div class="admin-bottom-copy">
+                        <span class="admin-section-kicker">SYSTEM MANAGEMENT</span>
+                        <h2>Database monitoring</h2>
+                        <p>Review database health, connections, storage and performance.</p>
+                    </div>
+                    <a href="#monitoring" class="admin-monitoring-link">
+                        Open monitoring <span aria-hidden="true">&#x2192;</span>
+                    </a>
+                </div>
+
+                <div class="admin-footer-line">
+                    <span>KiranAI Administration</span>
+                    <p id="adminDashboardUpdatedAt">Statistics have not been loaded yet.</p>
+                </div>
+
+            </section>
             <section class="content-card" id="upload">
 
                 <div class="section-header">
@@ -301,14 +724,14 @@
 
                     </div>
 
-                    <div class="header-icon">⇧</div>
+                    <div class="header-icon">&#x21E7;</div>
 
                 </div>
 
 
                 <label for="pdfFile" class="upload-zone">
 
-                    <div class="upload-icon">↑</div>
+                    <div class="upload-icon">&#x2191;</div>
 
                     <h3>Choose a PDF file to upload</h3>
 
@@ -317,7 +740,7 @@
                     </p>
 
                     <span class="upload-hint">
-                        PDF format supported · Maximum 20 MB
+                        PDF format supported &#183; Maximum 20 MB
                     </span>
 
                 </label>
@@ -336,13 +759,13 @@
                         onclick="uploadDocument()"
                         class="primary-btn">
 
-                        <span>↑</span>
+                        <span>&#x2191;</span>
                         Upload and Process
 
                     </button>
 
                     <span class="secure-note">
-                        ✦ Your documents are processed by your AI backend.
+                        &#x2726; Your documents are processed by your AI backend.
                     </span>
 
                 </div>
@@ -379,7 +802,7 @@
                         type="button"
                         onclick="loadDocuments()">
 
-                        ↻ Refresh documents
+                        &#x21BB; Refresh documents
 
                     </button>
 
@@ -391,7 +814,7 @@
 
                     <div class="search-box">
 
-                        <span class="search-icon">⌕</span>
+                        <span class="search-icon">&#x2315;</span>
 
                         <input
                             type="search"
@@ -486,7 +909,7 @@
 
                     </div>
 
-                    <div class="assistant-header-icon">✧</div>
+                    <div class="assistant-header-icon">&#x2727;</div>
 
                 </div>
 
@@ -495,7 +918,7 @@
 
                     <div class="assistant-intro">
 
-                        <div class="assistant-large-icon">✦</div>
+                        <div class="assistant-large-icon">&#x2726;</div>
 
                         <h3>What would you like to know?</h3>
 
@@ -532,7 +955,7 @@
                     <div class="ask-actions">
 
                         <span class="secure-note">
-                            ✦ Answers are generated using your document context.
+                            &#x2726; Answers are generated using your document context.
                         </span>
 
                         <button
@@ -540,7 +963,7 @@
                             onclick="askQuestion()"
                             class="primary-btn">
 
-                            Ask AI <span>→</span>
+                            Ask AI <span>&#x2192;</span>
 
                         </button>
 
@@ -554,7 +977,7 @@
 
                         <div class="answer-heading">
 
-                            <div class="answer-icon">✧</div>
+                            <div class="answer-icon">&#x2727;</div>
 
                             <div>
                                 <h3>AI Generated Answer</h3>
@@ -591,6 +1014,154 @@
 
 
             <!-- ====================================== -->
+
+            <!-- KIRANAI CALENDAR AND REMINDERS -->
+            <section class="content-card" id="calendar" hidden>
+
+                <div class="calendar-page-header">
+                    <div>
+                        <div class="section-eyebrow">PERSONAL PRODUCTIVITY</div>
+                        <h2>Calendar &amp; Reminders</h2>
+                        <p>Organize your schedule, events and important reminders.</p>
+                    </div>
+                    <div class="calendar-header-actions">
+                        <button type="button" class="calendar-secondary-btn"
+                                id="calendarTodayBtn">Today</button>
+                        <button type="button" class="calendar-primary-btn"
+                                id="calendarAddEventBtn">+ Add Event</button>
+                    </div>
+                </div>
+
+                <div id="calendarMessage" class="calendar-message" hidden></div>
+
+                <div class="calendar-stats">
+                    <div class="calendar-stat-card">
+                        <div class="calendar-stat-icon">EV</div>
+                        <div><strong id="calendarEventCount">0</strong><span>Total Events</span></div>
+                    </div>
+                    <div class="calendar-stat-card">
+                        <div class="calendar-stat-icon">RM</div>
+                        <div><strong id="calendarReminderCount">0</strong><span>Pending Reminders</span></div>
+                    </div>
+                </div>
+
+                <div class="calendar-layout">
+                    <div class="calendar-panel">
+                        <div class="calendar-month-toolbar">
+                            <h3 id="calendarMonthLabel">Month Year</h3>
+                            <div class="calendar-month-actions">
+                                <button type="button" class="calendar-icon-btn"
+                                        id="calendarPrevBtn" aria-label="Previous month">&lsaquo;</button>
+                                <button type="button" class="calendar-icon-btn"
+                                        id="calendarNextBtn" aria-label="Next month">&rsaquo;</button>
+                            </div>
+                        </div>
+
+                        <div class="calendar-weekdays">
+                            <span>Sun</span><span>Mon</span><span>Tue</span>
+                            <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                        </div>
+                        <div class="calendar-grid" id="calendarGrid"></div>
+                    </div>
+
+                    <div class="calendar-side-column">
+                        <div class="calendar-panel">
+                            <h3 id="calendarSelectedDate">Selected date</h3>
+                            <div id="calendarDayEvents">
+                                <div class="calendar-empty">Loading calendar...</div>
+                            </div>
+                        </div>
+
+                        <div class="calendar-panel">
+                            <h3>All Reminders</h3>
+                            <form id="calendarReminderForm" class="calendar-form">
+                                <label>Reminder title
+                                    <input id="calendarReminderTitle" type="text"
+                                           maxlength="200" required
+                                           placeholder="e.g. Project meeting">
+                                </label>
+                                <label>Date and time
+                                    <input id="calendarReminderTime"
+                                           type="datetime-local" required>
+                                </label>
+                                <label>Description (optional)
+                                    <textarea id="calendarReminderDescription"
+                                              maxlength="10000"
+                                              placeholder="Reminder details"></textarea>
+                                </label>
+                                <button type="submit" class="calendar-primary-btn">
+                                    + Save Reminder
+                                </button>
+                            </form>
+                            <div id="calendarReminderList"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Calendar Event Modal -->
+                <div class="calendar-modal" id="calendarEventModal" hidden>
+                    <div class="calendar-modal-card" role="dialog"
+                         aria-modal="true" aria-labelledby="calendarModalTitle">
+
+                        <div class="calendar-modal-header">
+                            <h3 id="calendarModalTitle">Create Event</h3>
+                            <button type="button" class="calendar-modal-close"
+                                    id="calendarCloseEventBtn"
+                                    aria-label="Close">?</button>
+                        </div>
+
+                        <form id="calendarEventForm" class="calendar-form">
+
+                            <label>Event title
+                                <input id="calendarEventTitle" type="text"
+                                       maxlength="200" required
+                                       placeholder="Enter event title">
+                            </label>
+
+                            <label>Description
+                                <textarea id="calendarEventDescription"
+                                          maxlength="10000"
+                                          placeholder="Event details"></textarea>
+                            </label>
+
+                            <label>Location
+                                <input id="calendarEventLocation" type="text"
+                                       maxlength="300"
+                                       placeholder="Enter location">
+                            </label>
+
+                            <label>Start date and time
+                                <input id="calendarEventStart"
+                                       type="datetime-local" required>
+                            </label>
+
+                            <label>End date and time (optional)
+                                <input id="calendarEventEnd"
+                                       type="datetime-local">
+                            </label>
+
+                            <label class="calendar-checkbox">
+                                <input id="calendarEventAllDay" type="checkbox">
+                                All-day event
+                            </label>
+
+                            <div class="calendar-form-actions">
+                                <button type="button"
+                                        class="calendar-secondary-btn"
+                                        id="calendarCancelEventBtn">
+                                    Cancel
+                                </button>
+                                <button type="submit"
+                                        class="calendar-primary-btn">
+                                    Save Event
+                                </button>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+
+            </section>
+
             <!-- NEW: DATABASE MONITORING DASHBOARD     -->
             <!-- ====================================== -->
 
@@ -620,7 +1191,7 @@
                         id="refreshMonitoringBtn"
                         onclick="loadDatabaseMonitoring()">
 
-                        ↻ Refresh Monitoring
+                        &#x21BB; Refresh Monitoring
 
                     </button>
 
@@ -634,7 +1205,7 @@
 
                         <div class="stat-top">
                             <span>Database Status</span>
-                            <div class="stat-icon green">●</div>
+                            <div class="stat-icon green">&#x25CF;</div>
                         </div>
 
                         <strong id="dbStatus">Loading...</strong>
@@ -650,7 +1221,7 @@
 
                         <div class="stat-top">
                             <span>Database Size</span>
-                            <div class="stat-icon purple">▣</div>
+                            <div class="stat-icon purple">&#x25A3;</div>
                         </div>
 
                         <strong id="dbSize">--</strong>
@@ -666,7 +1237,7 @@
 
                         <div class="stat-top">
                             <span>Total Documents</span>
-                            <div class="stat-icon blue">▤</div>
+                            <div class="stat-icon blue">&#x25A4;</div>
                         </div>
 
                         <strong id="monitorDocuments">0</strong>
@@ -682,7 +1253,7 @@
 
                         <div class="stat-top">
                             <span>Total Chunks</span>
-                            <div class="stat-icon green">▦</div>
+                            <div class="stat-icon green">&#x25A6;</div>
                         </div>
 
                         <strong id="monitorChunks">0</strong>
@@ -734,7 +1305,7 @@
 
                         <div class="stat-top">
                             <span>Active Connections</span>
-                            <div class="stat-icon purple">↔</div>
+                            <div class="stat-icon purple">&#x2194;</div>
                         </div>
 
                         <strong id="activeConnections">0</strong>
@@ -766,7 +1337,7 @@
 
                         <div class="stat-top">
                             <span>Monitoring Query Time</span>
-                            <div class="stat-icon blue">◷</div>
+                            <div class="stat-icon blue">&#x25F7;</div>
                         </div>
 
                         <strong id="monitoringQueryTime">--</strong>
@@ -802,7 +1373,7 @@
 
                         <div class="stat-top">
                             <span>Documents Table</span>
-                            <div class="stat-icon purple">▤</div>
+                            <div class="stat-icon purple">&#x25A4;</div>
                         </div>
 
                         <strong id="documentsTableSize">--</strong>
@@ -818,7 +1389,7 @@
 
                         <div class="stat-top">
                             <span>Chunks Table</span>
-                            <div class="stat-icon blue">▦</div>
+                            <div class="stat-icon blue">&#x25A6;</div>
                         </div>
 
                         <strong id="chunksTableSize">--</strong>
@@ -860,7 +1431,7 @@
                 <span>KiranAI</span>
 
                 <span>
-                    Powered by Gemini · FastAPI · PostgreSQL · pgvector
+                    Powered by Gemini &#183; FastAPI &#183; PostgreSQL &#183; pgvector
                 </span>
 
             </footer>
@@ -873,7 +1444,36 @@
 
 
 <!-- Frontend JavaScript -->
+<script src="web-notifications.js"></script>
+    <script src="native-notifications.js"></script>
+    <script src="calendar.js"></script>
 <script src="script.js"></script>
+<script src="mobile-app-shell.js"></script>
 
 </body>
 </html>
+
+
+
+
+
+
+<style>
+/* KiranAI premium crown icon visibility fix */
+.sidebar-nav > a.nav-item .nav-icon.premium-nav-icon {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:24px;
+ height:24px;
+ color:#F6C453;
+ opacity:1;
+}
+
+.sidebar-nav > a.nav-item .premium-nav-icon svg {
+ width:22px;
+ height:22px;
+ display:block;
+ filter:drop-shadow(0 0 4px rgba(246,196,83,0.25));
+}
+</style>
