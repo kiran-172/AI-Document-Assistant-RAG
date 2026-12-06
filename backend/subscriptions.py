@@ -191,7 +191,7 @@ def verify_payment(payload: VerifyPaymentRequest, user=Depends(get_current_user)
     db = SessionLocal()
     try:
         payment = db.execute(text("""
-            SELECT id, amount_paise, currency, status
+            SELECT id, amount_paise, currency, status, provider_payment_id
             FROM payment_transactions
             WHERE provider = 'razorpay' AND provider_order_id = :order_id
               AND user_id = CAST(:uid AS UUID)
@@ -200,7 +200,13 @@ def verify_payment(payload: VerifyPaymentRequest, user=Depends(get_current_user)
         if not payment:
             raise HTTPException(status_code=404, detail="Payment order not found for this account.")
         if payment["status"] == "captured":
-            return {"success": True, "message": "Payment was already applied."}
+            saved_payment_id = str(payment["provider_payment_id"] or "")
+            if saved_payment_id == payload.razorpay_payment_id:
+                return {"success": True, "message": "Payment was already applied."}
+            raise HTTPException(
+                status_code=409,
+                detail="This order was already captured with a different payment ID. Please contact support."
+            )
 
         # Verify captured status and amount directly with Razorpay before granting access.
         req = urllib.request.Request(
@@ -277,27 +283,57 @@ async def razorpay_webhook(request: Request, x_razorpay_signature: str = Header(
     secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
     if not secret:
         raise HTTPException(status_code=503, detail="Razorpay webhook secret is not configured.")
+
     body = await request.body()
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     if not x_razorpay_signature or not hmac.compare_digest(expected, x_razorpay_signature):
         raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+
     try:
         event = json.loads(body.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         raise HTTPException(status_code=400, detail="Invalid webhook payload.")
-    event_id = request.headers.get("x-razorpay-event-id")
+
+    event_id = request.headers.get("x-razorpay-event-id", "").strip()
+    if not event_id:
+        raise HTTPException(status_code=400, detail="Missing Razorpay event ID.")
+
+    event_type = str(event.get("event", "unknown"))
     db = SessionLocal()
     try:
-        # Webhook events are recorded for audit/idempotency. Access is granted only
-        # through the authenticated verify-payment flow after a live payment lookup.
-        if event_id:
-            db.execute(text("""
-                INSERT INTO subscription_audit_logs(action, details)
-                VALUES ('razorpay_webhook_received',
-                        jsonb_build_object('event_id', :event_id, 'event', :event))
-            """), {"event_id": event_id, "event": event.get("event", "unknown")})
+        # Unique(provider, provider_event_id) prevents duplicate delivery records.
+        inserted = db.execute(text("""
+            INSERT INTO subscription_webhook_events
+                (provider, provider_event_id, event_type, payload, processing_status)
+            VALUES
+                ('razorpay', :event_id, :event_type, CAST(:payload AS JSONB), 'received')
+            ON CONFLICT (provider, provider_event_id) DO NOTHING
+            RETURNING id
+        """), {
+            "event_id": event_id,
+            "event_type": event_type,
+            "payload": json.dumps(event),
+        }).scalar_one_or_none()
+
+        if inserted is None:
             db.commit()
-        return {"received": True}
+            return {"received": True, "duplicate": True}
+
+        db.execute(text("""
+            INSERT INTO subscription_audit_logs(action, details)
+            VALUES (
+                'razorpay_webhook_received',
+                jsonb_build_object('event_id', :event_id, 'event', :event_type)
+            )
+        """), {"event_id": event_id, "event_type": event_type})
+
+        # Payment activation remains exclusively in authenticated verify-payment.
+        db.commit()
+        return {"received": True, "duplicate": False}
+
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
 
