@@ -1,0 +1,34 @@
+# KiranAI — Cloud Run test preparation
+
+## Scope and safety
+This branch combines the opt-in Cohere text-generation adapter with a Cloud Run container definition. It is preparation only. It does not deploy Cloud Run, enable billing, modify the main branch, alter Render, change Neon data, or update the Android app.
+
+## Application
+- FastAPI: `backend.main:app`
+- Web frontend: `frontend/`, mounted at `/app`
+- PostgreSQL with pgvector: configured through `DB_MODE=cloud` and `CLOUD_DB_*`
+- PDF storage: Supabase Storage
+- Text generation: `AI_PROVIDER=cohere` selects Cohere; default remains Gemini
+- Embeddings and semantic retrieval: still use Gemini's existing embedding model and 768-dimensional vectors
+
+## Critical RAG limitation
+Cohere text generation does not replace the Gemini embedding pipeline. The current upload and search paths still require Gemini embeddings. Existing Gemini vectors must not be mixed with Cohere vectors. Therefore this branch is not yet a verified cloud RAG solution, and cloud document upload/question answering may still fail where Gemini API calls are blocked. A safe Cohere RAG migration requires a separate test vector dataset/table, re-embedding test documents, and matching Cohere query embeddings. Do not alter existing production vectors.
+
+## No-billing preparation
+The Dockerfile and environment template can be reviewed without creating Google Cloud resources. The local Docker build instructions are optional; Docker is not required for the eventual Cloud Run source deployment path. No Cloud Run service or Artifact Registry repository is created by this branch.
+
+## Before any paid cloud deployment
+1. Complete code review and automated tests, including auth, chat, upload, document Q&A, memory, calendar and subscriptions.
+2. Resolve the embedding/retrieval provider mismatch using a separate test vector store.
+3. Use a separate test PostgreSQL database and separate Supabase test project/bucket. Do not point initial tests at production Neon/Supabase.
+4. Verify required migrations against the test database. Never run migrations automatically at container startup.
+5. Pin and test dependency versions and build the container in a clean environment.
+6. Decide Cloud Run ingress/authentication. The current browser and Android clients need a deliberate access design; do not expose the service publicly without review.
+7. Configure budgets and alerts before a billing-enabled deployment.
+8. Build a separate Android test variant with the Cloud Run API base URL. Existing frontend code still targets the current Render URL for native Android requests; do not silently replace it.
+
+## Required configuration
+See `.env.example`. Store real credentials in Secret Manager, never Git. Required startup configuration currently includes cloud database variables and Supabase credentials because these modules initialize during app import. AI features additionally need the appropriate provider key; the existing embedding pipeline still needs `GEMINI_API_KEY`.
+
+## Deployment status
+Not deployed. Billing is not enabled. No paid resources have been created.
