@@ -11,8 +11,8 @@ This branch combines the opt-in Cohere text-generation adapter with a Cloud Run 
 - Text generation: `AI_PROVIDER=cohere` selects Cohere; default remains Gemini
 - Embeddings and semantic retrieval: still use Gemini's existing embedding model and 768-dimensional vectors
 
-## Critical RAG limitation
-Cohere text generation does not replace the Gemini embedding pipeline. The current upload and search paths still require Gemini embeddings. Existing Gemini vectors must not be mixed with Cohere vectors. Therefore this branch is not yet a verified cloud RAG solution, and cloud document upload/question answering may still fail where Gemini API calls are blocked. A safe Cohere RAG migration requires a separate test vector dataset/table, re-embedding test documents, and matching Cohere query embeddings. Do not alter existing production vectors.
+## Cohere RAG test path
+Set both `AI_PROVIDER=cohere` and `EMBEDDING_PROVIDER=cohere` to use Cohere for generation and embeddings. The Cohere embedding path uses `embed-v5.0-fast` with 768 output dimensions and the `search_document` / `search_query` input types. Cohere vectors are stored in the separate `document_chunks_cohere` table created by migration `008_cohere_embedding_store.sql`. The original Gemini `document_chunks` table is not rewritten or queried by the Cohere search path. Existing documents must be uploaded again in the isolated test environment to populate the Cohere table. Never copy Gemini vectors into the Cohere table. This code path still requires integration testing against a disposable test database and test Supabase bucket.
 
 ## No-billing preparation
 The Dockerfile and environment template can be reviewed without creating Google Cloud resources. The local Docker build instructions are optional; Docker is not required for the eventual Cloud Run source deployment path. No Cloud Run service or Artifact Registry repository is created by this branch.
