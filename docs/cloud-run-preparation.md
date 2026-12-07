@@ -30,5 +30,8 @@ The Dockerfile and environment template can be reviewed without creating Google 
 ## Required configuration
 See `.env.example`. Store real credentials in Secret Manager, never Git. Required startup configuration currently includes cloud database variables and Supabase credentials because these modules initialize during app import. AI features additionally need the appropriate provider key; the existing embedding pipeline still needs `GEMINI_API_KEY`.
 
+## Automated checks
+A GitHub Actions workflow was added to run the Cohere generation and embedding unit tests on pushes to this branch. The latest commit has not yet appeared in the workflow-run listing, so do not treat CI as passed until a completed run is visible.
+
 ## Deployment status
 Not deployed. Billing is not enabled. No paid resources have been created.
