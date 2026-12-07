@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from tavily import TavilyClient
 
+from backend.ai_provider import generate_text, get_provider
 from backend.auth import get_current_user
 from backend.database import SessionLocal
 from backend.memory import get_user_memory_context
@@ -429,11 +430,17 @@ class ChatRequest(BaseModel):
 
 
 def require_gemini():
-    if client is None:
+    try:
+        provider = get_provider()
+        if provider == "gemini" and client is None:
+            raise RuntimeError("GEMINI_API_KEY is not configured.")
+        if provider == "cohere" and not os.getenv("COHERE_API_KEY"):
+            raise RuntimeError("COHERE_API_KEY is not configured.")
+    except Exception as exc:
         raise HTTPException(
             status_code=503,
             detail="AI service is not configured."
-        )
+        ) from exc
 
 
 @router.post("/chat")
@@ -737,18 +744,11 @@ TRUST AND ACTIONS
                         else "No reliable search results were returned."
                     ])
 
-                interaction_kwargs = {
-                    "model": GENERATION_MODEL,
-                    "input": "\n".join(prompt_parts),
-                    "generation_config": {
-                        "temperature": 0.4,
-                        "max_output_tokens": 3072
-                    }
-                }
-
                 try:
-                    interaction = client.interactions.create(
-                        **interaction_kwargs
+                    answer = generate_text(
+                        "\n".join(prompt_parts),
+                        temperature=0.4,
+                        max_tokens=3072,
                     )
                 except Exception as exc:
                     if live_search:
@@ -760,8 +760,6 @@ TRUST AND ACTIONS
 
                     logger.exception("Gemini interaction failed.")
                     raise
-
-                answer = interaction.output_text
 
                 if not answer or not answer.strip():
                     raise HTTPException(
