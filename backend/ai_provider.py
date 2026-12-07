@@ -66,7 +66,7 @@ def generate_text(
             if getattr(item, "type", None) == "text"
             and isinstance(getattr(item, "text", None), str)
         ]
-        answer = "\\n".join(text_parts).strip()
+        answer = "\n".join(text_parts).strip()
     else:
         model = os.getenv("GENERATION_MODEL", "gemini-3.5-flash-lite")
         generation_config = {
