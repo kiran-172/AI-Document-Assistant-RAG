@@ -69,10 +69,21 @@ def fake_chat_environment(monkeypatch):
         lambda: db
     )
 
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
     monkeypatch.setattr(
         assistant,
         "client",
         gemini
+    )
+
+    def fake_generate_text(prompt, **kwargs):
+        gemini.prompt = prompt
+        return "This is a mocked KiranAI response."
+
+    monkeypatch.setattr(
+        assistant,
+        "generate_text",
+        fake_generate_text
     )
 
     # Quota enforcement is tested separately.
