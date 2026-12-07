@@ -21,7 +21,7 @@ from backend.auth import get_current_user
 from backend.subscriptions import record_usage
 from backend.document_loader import extract_text_from_pdf
 from backend.text_chunker import split_text_into_chunks
-from backend.embeddings import generate_embeddings_batch
+from backend.embeddings import generate_embeddings_batch, get_embedding_provider
 from backend.storage import (
     upload_pdf_to_storage,
     delete_pdf_from_storage
@@ -229,7 +229,7 @@ async def upload_document(
         # Step 8: Generate Embeddings in Batches
         # --------------------------------------------------
 
-        embeddings = generate_embeddings_batch(chunks)
+        embedding_provider = get_embedding_provider()\n        embeddings = generate_embeddings_batch(chunks)
 
         if len(embeddings) != len(chunks):
             raise ValueError(
