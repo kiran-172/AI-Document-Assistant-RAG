@@ -229,7 +229,8 @@ async def upload_document(
         # Step 8: Generate Embeddings in Batches
         # --------------------------------------------------
 
-        embedding_provider = get_embedding_provider()\n        embeddings = generate_embeddings_batch(chunks)
+        embedding_provider = get_embedding_provider()
+        embeddings = generate_embeddings_batch(chunks)
 
         if len(embeddings) != len(chunks):
             raise ValueError(
