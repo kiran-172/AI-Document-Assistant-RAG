@@ -3,8 +3,8 @@ import os
 import time
 
 from dotenv import load_dotenv
-from google import genai
 
+from backend.ai_provider import generate_text
 from backend.semantic_search import search_documents
 
 
@@ -13,21 +13,6 @@ from backend.semantic_search import search_documents
 # --------------------------------------------------
 
 load_dotenv()
-
-API_KEY = os.getenv("GEMINI_API_KEY")
-
-if not API_KEY:
-    raise ValueError("GEMINI_API_KEY is missing from .env")
-
-
-# --------------------------------------------------
-# 2. INITIALIZE GEMINI CLIENT
-# --------------------------------------------------
-
-client = genai.Client(api_key=API_KEY)
-
-GENERATION_MODEL = "gemini-3.5-flash-lite"
-
 
 # --------------------------------------------------
 # 3. GENERATE ANSWER USING RAG
@@ -172,14 +157,11 @@ Provide the answer based strictly on the document context.
 
     generation_start = time.perf_counter()
 
-    interaction = client.interactions.create(
-        model=GENERATION_MODEL,
-        input=prompt,
-        generation_config={
-            "thinking_level": "low",
-            "temperature": 0.2,
-            "max_output_tokens": 1024
-        }
+    answer = generate_text(
+        prompt,
+        temperature=0.2,
+        max_tokens=1024,
+        thinking_level="low",
     )
 
     generation_time = time.perf_counter() - generation_start
@@ -190,10 +172,8 @@ Provide the answer based strictly on the document context.
         flush=True
     )
 
-    answer = interaction.output_text
-
     if not answer or not answer.strip():
-        raise RuntimeError("Gemini returned an empty response.")
+        raise RuntimeError("AI provider returned an empty response.")
 
     # --------------------------------------------------
     # STEP 5: CALCULATE TOTAL EXECUTION TIME
