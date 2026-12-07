@@ -167,7 +167,7 @@ Provide the answer based strictly on the document context.
     generation_time = time.perf_counter() - generation_start
 
     print(
-        f"[TIMING] Gemini answer generation: "
+        f"[TIMING] AI provider answer generation: "
         f"{generation_time:.2f} seconds",
         flush=True
     )
