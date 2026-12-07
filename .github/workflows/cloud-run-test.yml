@@ -1,0 +1,43 @@
+name: Cloud Run preparation tests
+
+on:
+  push:
+    branches:
+      - cloud-run-test-prep
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "backend/ai_provider.py"
+      - "backend/embeddings.py"
+      - "backend/semantic_search.py"
+      - "backend/upload.py"
+      - "backend/tests/test_ai_provider.py"
+      - "backend/tests/test_embedding_provider.py"
+      - "requirements.txt"
+      - ".github/workflows/cloud-run-test.yml"
+
+jobs:
+  provider-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest cohere
+
+      - name: Run provider unit tests
+        env:
+          AI_PROVIDER: cohere
+          EMBEDDING_PROVIDER: cohere
+        run: |
+          python -m pytest -q backend/tests/test_ai_provider.py backend/tests/test_embedding_provider.py
