@@ -27,3 +27,4 @@ supabase
 tavily-python
 
 google-cloud-texttospeech
+cohere
