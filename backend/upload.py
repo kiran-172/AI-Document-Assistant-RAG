@@ -387,23 +387,29 @@ async def upload_document(
                     "user_id": user_id
                 })
 
-                db.execute(
-                    text("""
-                        INSERT INTO document_chunks (
-                            document_id,
-                            chunk_index,
-                            content,
-                            embedding,
-                            metadata
+                if embedding_provider == "cohere":
+                    insert_sql = text("""
+                        INSERT INTO document_chunks_cohere (
+                            document_id, chunk_index, content, embedding, metadata
                         )
                         VALUES (
-                            CAST(:document_id AS UUID),
-                            :chunk_index,
-                            :content,
-                            CAST(:embedding AS vector),
-                            CAST(:metadata AS jsonb)
+                            CAST(:document_id AS UUID), :chunk_index, :content,
+                            CAST(:embedding AS vector), CAST(:metadata AS jsonb)
                         )
-                    """),
+                    """)
+                else:
+                    insert_sql = text("""
+                        INSERT INTO document_chunks (
+                            document_id, chunk_index, content, embedding, metadata
+                        )
+                        VALUES (
+                            CAST(:document_id AS UUID), :chunk_index, :content,
+                            CAST(:embedding AS vector), CAST(:metadata AS jsonb)
+                        )
+                    """)
+
+                db.execute(
+                    insert_sql,
                     {
                         "document_id": document_id,
                         "chunk_index": index,
