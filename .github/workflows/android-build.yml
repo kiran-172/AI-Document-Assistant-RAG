@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - ui-mobile-redesign
   workflow_dispatch:
 
 jobs:
@@ -30,6 +31,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Generate Android launcher icons from KiranAI logo
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate_android_icons.py
 
       - name: Sync Capacitor Android
         run: npx cap sync android
