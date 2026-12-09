@@ -2052,10 +2052,153 @@ function getAssistantRecognitionConstructor() {
 
 function toggleAssistantVoiceInput() {
     if (assistantIsListening) {
-        assistantSpeechRecognition?.stop();
+        if (isNativeCapacitorApp()) {
+            stopNativeAssistantVoiceInput();
+        } else {
+            assistantSpeechRecognition?.stop();
+        }
         return;
     }
-    startAssistantVoiceInput();
+
+    if (isNativeCapacitorApp()) {
+        startNativeAssistantVoiceInput();
+    } else {
+        startAssistantVoiceInput();
+    }
+}
+
+function isNativeCapacitorApp() {
+    return Boolean(window.Capacitor?.isNativePlatform?.());
+}
+
+let assistantNativeRecognitionHandles = [];
+let assistantNativeRecognitionBaseText = "";
+let assistantNativeRecognitionLastText = "";
+
+function setAssistantMicButtonState(listening) {
+    const button = document.getElementById("assistantMicButton");
+    if (!button) return;
+    button.textContent = listening ? "\u25A0 Stop listening" : "\uD83C\uDF99 Start speaking";
+    button.setAttribute("aria-pressed", listening ? "true" : "false");
+}
+
+function updateAssistantVoiceTranscript(transcript) {
+    const input = document.getElementById("assistantChatInput");
+    const spoken = String(transcript || "").trim();
+    if (!input || !spoken) return;
+
+    const base = assistantNativeRecognitionBaseText;
+    input.value = `${base}${base ? " " : ""}${spoken}`.slice(0, 4000);
+    assistantNativeRecognitionLastText = spoken;
+    assistantVoiceDraft = true;
+    setAssistantVoiceStatus(`Hearing: ${spoken}`);
+}
+
+async function finishNativeAssistantVoiceInput(message = "") {
+    assistantIsListening = false;
+    setAssistantMicButtonState(false);
+
+    const handles = assistantNativeRecognitionHandles.splice(0);
+    await Promise.all(handles.map(async handle => {
+        try { await handle.remove(); } catch (_) { /* listener already removed */ }
+    }));
+
+    if (message) {
+        setAssistantVoiceStatus(message);
+    } else if (assistantNativeRecognitionLastText.trim()) {
+        setAssistantVoiceStatus("Transcript ready. Review or edit it, then press Send.");
+    } else if (!document.getElementById("assistantVoiceStatus")?.classList.contains("is-error")) {
+        setAssistantVoiceStatus("Listening stopped.");
+    }
+}
+
+async function stopNativeAssistantVoiceInput() {
+    const plugin = window.KiranSpeechRecognition;
+    if (!plugin) {
+        await finishNativeAssistantVoiceInput("Native speech recognition is unavailable. Please update the app.");
+        return;
+    }
+
+    try {
+        await plugin.stop();
+    } catch (_) {
+        // The recognizer may already have stopped; still reset the UI below.
+    }
+    if (assistantIsListening) {
+        await finishNativeAssistantVoiceInput("Listening stopped.");
+    }
+}
+
+async function startNativeAssistantVoiceInput() {
+    const plugin = window.KiranSpeechRecognition;
+
+    if (!plugin || typeof plugin.start !== "function") {
+        setAssistantVoiceStatus("Android speech recognition is not installed in this app build. Rebuild and reinstall the updated APK.", true);
+        return;
+    }
+    if (assistantIsSending) {
+        setAssistantVoiceStatus("Please wait for the current assistant response to finish.", true);
+        return;
+    }
+
+    stopAssistantSpeech();
+    assistantNativeRecognitionBaseText = document.getElementById("assistantChatInput")?.value.trim() || "";
+    assistantNativeRecognitionLastText = "";
+
+    try {
+        const availability = await plugin.available();
+        if (!availability?.available) {
+            setAssistantVoiceStatus("Speech recognition is unavailable on this device. Check that a speech recognition service is enabled.", true);
+            return;
+        }
+
+        let permission = await plugin.checkPermissions();
+        if (permission?.speechRecognition !== "granted") {
+            permission = await plugin.requestPermissions();
+        }
+        if (permission?.speechRecognition !== "granted") {
+            setAssistantVoiceStatus("Microphone permission was not granted. Allow microphone access in Android app settings.", true);
+            return;
+        }
+
+        const language = getAssistantSpeechLanguage();
+
+        const partialHandle = await plugin.addListener("partialResults", data => {
+            const match = Array.isArray(data?.matches) ? data.matches[0] : "";
+            if (match) updateAssistantVoiceTranscript(match);
+        });
+        assistantNativeRecognitionHandles.push(partialHandle);
+
+        const stateHandle = await plugin.addListener("listeningState", data => {
+            if (data?.status === "started") {
+                assistantIsListening = true;
+                setAssistantMicButtonState(true);
+                setAssistantVoiceStatus(`Listening in ${language}. Speak now…`);
+            } else if (data?.status === "stopped") {
+                finishNativeAssistantVoiceInput();
+            }
+        });
+        assistantNativeRecognitionHandles.push(stateHandle);
+
+        assistantIsListening = true;
+        setAssistantMicButtonState(true);
+        setAssistantVoiceStatus(`Starting microphone for ${language}…`);
+
+        await plugin.start({
+            language,
+            maxResults: 1,
+            partialResults: true,
+            popup: false
+        });
+    } catch (error) {
+        await finishNativeAssistantVoiceInput();
+        const detail = String(error?.message || error || "");
+        if (/denied|permission/i.test(detail)) {
+            setAssistantVoiceStatus("Microphone permission was denied. Allow microphone access in Android app settings.", true);
+        } else {
+            setAssistantVoiceStatus("Could not start Android speech recognition. Check the device speech service and try again.", true);
+        }
+    }
 }
 
 function startAssistantVoiceInput() {
@@ -2087,12 +2230,8 @@ function startAssistantVoiceInput() {
 
     recognition.onstart = () => {
         assistantIsListening = true;
-        const button = document.getElementById("assistantMicButton");
-        if (button) {
-            button.textContent = "\u25A0  Stop listening";
-            button.setAttribute("aria-pressed", "true");
-        }
-        setAssistantVoiceStatus(`Listening in ${recognition.lang}. Speak now\u2026`);
+        setAssistantMicButtonState(true);
+        setAssistantVoiceStatus(`Listening in ${recognition.lang}. Speak now…`);
     };
 
     recognition.onresult = event => {
@@ -2123,20 +2262,17 @@ function startAssistantVoiceInput() {
     recognition.onend = () => {
         assistantIsListening = false;
         assistantSpeechRecognition = null;
-        const button = document.getElementById("assistantMicButton");
-        if (button) {
-            button.textContent = "\uD83C\uDF99 Start speaking";
-            button.setAttribute("aria-pressed", "false");
-        }
+        setAssistantMicButtonState(false);
         if (finalTranscript.trim()) setAssistantVoiceStatus("Transcript ready. Review or edit it, then press Send.");
         else if (!document.getElementById("assistantVoiceStatus")?.classList.contains("is-error")) setAssistantVoiceStatus("Listening stopped.");
     };
 
     try {
         recognition.start();
-    } catch (error) {
+    } catch (_) {
         assistantSpeechRecognition = null;
         assistantIsListening = false;
+        setAssistantMicButtonState(false);
         setAssistantVoiceStatus("Could not start microphone input. Please try again.", true);
     }
 }
@@ -2255,6 +2391,76 @@ function speakWithBrowserVoice(text, language, generation) {
     }
 }
 
+async function speakWithNativeVoice(text, language, generation) {
+    const plugin = window.KiranNativeTTS;
+    if (!isNativeCapacitorApp() || !plugin || typeof plugin.speak !== "function") return false;
+
+    const cleanedText = cleanTextForSpeech(text);
+    if (!cleanedText) return false;
+
+    try {
+        setAssistantVoiceStatus(`Preparing Android voice (${language})…`);
+        const [languageResult, voiceResult] = await Promise.all([
+            plugin.getSupportedLanguages(),
+            plugin.getSupportedVoices().catch(() => ({ voices: [] }))
+        ]);
+        if (generation !== assistantSpeechGeneration) return true;
+
+        const languages = Array.isArray(languageResult?.languages) ? languageResult.languages : [];
+        const normalized = String(language || "en-IN").toLowerCase();
+        const baseLanguage = normalized.split("-")[0];
+        const nativeLanguage = languages.find(item => String(item).toLowerCase() === normalized)
+            || languages.find(item => String(item).toLowerCase().startsWith(`${baseLanguage}-`));
+
+        if (!nativeLanguage) {
+            setAssistantVoiceStatus(`This device does not currently have an Android voice installed for ${language}. Trying cloud speech…`, true);
+            return false;
+        }
+
+        const voices = Array.isArray(voiceResult?.voices) ? voiceResult.voices : [];
+        const matchingVoiceIndexes = voices
+            .map((voice, index) => ({ voice, index }))
+            .filter(item => {
+                const voiceLanguage = String(item.voice?.lang || "").toLowerCase();
+                return voiceLanguage === String(nativeLanguage).toLowerCase()
+                    || voiceLanguage.startsWith(`${baseLanguage}-`);
+            });
+
+        // Prefer a voice explicitly labelled female only when the engine exposes that information.
+        const explicitlyFemale = matchingVoiceIndexes.find(item =>
+            /\b(female|woman)\b/i.test(`${item.voice?.name || ""} ${item.voice?.voiceURI || ""}`)
+        );
+        const selectedVoice = explicitlyFemale || matchingVoiceIndexes[0];
+
+        const options = {
+            text: cleanedText,
+            lang: nativeLanguage,
+            rate: 0.95,
+            pitch: 1.0,
+            volume: 1.0
+        };
+        if (selectedVoice) options.voice = selectedVoice.index;
+
+        assistantLastSpeechMode = "native";
+        setSpeechButtons({ speaking: true, playable: true });
+        setAssistantVoiceStatus(`Speaking with Android voice (${nativeLanguage})…`);
+
+        await plugin.speak(options);
+
+        if (generation === assistantSpeechGeneration) {
+            setSpeechButtons({ speaking: false, playable: true });
+            setAssistantVoiceStatus("Response playback finished.");
+        }
+        return true;
+    } catch (error) {
+        if (generation !== assistantSpeechGeneration) return true;
+        assistantLastSpeechMode = null;
+        setSpeechButtons({ speaking: false, playable: true });
+        setAssistantVoiceStatus("Android voice playback is unavailable. Trying cloud speech…");
+        return false;
+    }
+}
+
 async function speakAssistantResponse(text) {
     stopAssistantSpeech(false);
     const generation = assistantSpeechGeneration;
@@ -2270,7 +2476,13 @@ async function speakAssistantResponse(text) {
     }
 
     setSpeechButtons({ speaking: false, playable: true });
-    setAssistantVoiceStatus("Trying cloud speech; browser voice will be used if available\u2026");
+
+    if (isNativeCapacitorApp()) {
+        const nativeStarted = await speakWithNativeVoice(originalText, language, generation);
+        if (nativeStarted || generation !== assistantSpeechGeneration) return;
+    }
+
+    setAssistantVoiceStatus("Trying cloud speech; browser voice will be used if available\\u2026");
 
     const controller = new AbortController();
     assistantSpeechAbortController = controller;
@@ -2360,6 +2572,17 @@ async function playAssistantSpeech() {
     const stopButton = document.getElementById("assistantStopSpeakingButton");
     const playButton = document.getElementById("assistantPlaySpeechButton");
 
+    if (assistantLastSpeechMode === "native" && isNativeCapacitorApp()) {
+        const nativeStarted = await speakWithNativeVoice(
+            assistantLastSpeechText,
+            assistantLastSpeechLanguage,
+            generation
+        );
+        if (nativeStarted) return;
+        await speakAssistantResponse(assistantLastSpeechText);
+        return;
+    }
+
     if (assistantLastSpeechMode === "cloud" && assistantSpeechAudio) {
         try {
             assistantSpeechAudio.currentTime = 0;
@@ -2402,6 +2625,10 @@ function stopAssistantSpeech(announce = true) {
         window.speechSynthesis.cancel();
     }
 
+    if (isNativeCapacitorApp() && window.KiranNativeTTS?.stop) {
+        window.KiranNativeTTS.stop().catch(() => {});
+    }
+
     assistantCurrentUtterance = null;
     setSpeechButtons({ playable: Boolean(assistantLastSpeechText) });
 
@@ -2415,13 +2642,13 @@ function cleanupAssistantVoice() {
         try { assistantSpeechRecognition.abort(); } catch (_) { /* already stopped */ }
     }
     assistantSpeechRecognition = null;
+    if (isNativeCapacitorApp() && window.KiranSpeechRecognition?.stop) {
+        window.KiranSpeechRecognition.stop().catch(() => {});
+        finishNativeAssistantVoiceInput();
+    }
     assistantIsListening = false;
     stopAssistantSpeech();
-    const micButton = document.getElementById("assistantMicButton");
-    if (micButton) {
-        micButton.textContent = "\uD83C\uDF99 Start speaking";
-        micButton.setAttribute("aria-pressed", "false");
-    }
+    setAssistantMicButtonState(false);
 }
 
 // ========================================
