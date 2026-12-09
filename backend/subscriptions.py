@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import urllib.error
 import urllib.request
@@ -17,6 +18,7 @@ from backend.auth import get_current_user, require_admin
 from backend.database import SessionLocal
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
+logger = logging.getLogger(__name__)
 
 
 def _razorpay_credentials():
@@ -150,7 +152,32 @@ def create_checkout(user=Depends(get_current_user)):
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 order = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+        except urllib.error.HTTPError as exc:
+            # Log only safe, allow-listed Razorpay error fields; never log request headers or credentials.
+            error_details = {}
+            try:
+                error_payload = json.loads(exc.read().decode("utf-8"))
+                error = error_payload.get("error", {}) if isinstance(error_payload, dict) else {}
+                if isinstance(error, dict):
+                    for field in ("code", "description", "field", "source", "step", "reason"):
+                        value = error.get(field)
+                        if isinstance(value, (str, int, float)):
+                            error_details[field] = str(value)[:300]
+            except (ValueError, UnicodeDecodeError):
+                pass
+            logger.error(
+                "Razorpay order creation failed: http_status=%s razorpay_error=%s",
+                exc.code,
+                error_details or "No safe error details returned",
+            )
+            raise HTTPException(status_code=502, detail="Unable to create payment order with Razorpay.") from exc
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            reason_type = type(reason).__name__
+            logger.error("Razorpay order creation connection error: reason_type=%s", reason_type)
+            raise HTTPException(status_code=502, detail="Unable to create payment order with Razorpay.") from exc
+        except TimeoutError as exc:
+            logger.error("Razorpay order creation timed out.")
             raise HTTPException(status_code=502, detail="Unable to create payment order with Razorpay.") from exc
 
         db.execute(text("""

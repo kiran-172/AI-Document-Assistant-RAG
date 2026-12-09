@@ -1555,7 +1555,7 @@ footer span:first-child {
 
 
 /* =====================================================
-   KIRANAI COMPLETE DARK MODE â€” ALL WORKSPACE SCREENS
+   KIRANAI COMPLETE DARK MODE — ALL WORKSPACE SCREENS
 ===================================================== */
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -1741,7 +1741,7 @@ html[data-theme] .auth-form-panel {
 
 
 /* =====================================================
-   CENTRAL ASSISTANT â€” RESPONSIVE MESSAGE FORMATTING FIX
+   CENTRAL ASSISTANT — RESPONSIVE MESSAGE FORMATTING FIX
    Scoped to the Central Assistant; leaves Document Q&A intact.
 ===================================================== */
 .central-chat-layout,
@@ -1934,7 +1934,7 @@ html[data-theme] .auth-form-panel {
 @media (max-width: 560px) { .central-voice-controls { align-items: stretch; } .central-voice-controls label { flex: 1 0 100%; } .central-voice-controls select, .central-voice-controls button { flex: 1 1 42%; } }
 
 /* =====================================================
-   KIRANAI FRONTEND REFRESH â€” visual polish layer
+   KIRANAI FRONTEND REFRESH — visual polish layer
    Keeps existing component IDs and JavaScript hooks.
 ===================================================== */
 :root {

@@ -197,7 +197,7 @@
         if (!events.length && !reminders.length) {
             container.innerHTML = `
                 <div class="calendar-empty">
-                    <span>Ã°Å¸â€œâ€¦</span>
+                    <span>📅</span>
                     <p>No events or reminders for this day.</p>
                 </div>`;
             return;
