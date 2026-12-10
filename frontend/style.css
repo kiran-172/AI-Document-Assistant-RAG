@@ -6109,3 +6109,216 @@ button, .nav-item, .dashboard-action, .primary-link { -webkit-tap-highlight-colo
     .auth-form-panel { padding: 16px 16px 20px; }
     .auth-hero-title { font-size: 22px; }
 }
+
+
+/* KiranAI mobile sign-in — minimal centered reference layout.
+   Keeps existing account creation, verification and authentication handlers. */
+@media (max-width: 760px) {
+    .auth-screen {
+        min-height: 100svh;
+        padding: 24px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+            radial-gradient(ellipse at 50% 42%, rgba(116, 70, 170, .18), transparent 58%),
+            linear-gradient(145deg, #100e17 0%, #17131f 52%, #0c0b11 100%);
+    }
+
+    .auth-shell {
+        width: min(100%, 440px);
+        min-height: 0;
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .auth-brand-panel {
+        display: flex;
+        min-height: 0;
+        padding: 0 8px 26px;
+        align-items: center;
+        text-align: center;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .auth-brand-heading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 13px;
+        margin: 0 0 15px;
+    }
+
+    .auth-logo {
+        width: 72px;
+        height: 72px;
+        flex: 0 0 72px;
+        border-radius: 22px;
+        object-fit: contain;
+    }
+
+    .auth-brand-copy h1 {
+        margin: 0;
+        font-size: 0;
+        line-height: 1;
+    }
+
+    .auth-brand-copy h1::after {
+        content: "Sign In";
+        display: block;
+        color: #f7f3fb;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -.6px;
+    }
+
+    .auth-brand-copy .auth-kicker {
+        display: none;
+    }
+
+    .auth-hero-title,
+    .auth-brand-panel .auth-description,
+    .auth-feature-grid,
+    .auth-tech {
+        display: none;
+    }
+
+    .auth-form-panel {
+        display: flex;
+        min-height: 0;
+        padding: 0 4px;
+        justify-content: flex-start;
+        color: #f7f3fb;
+        background: transparent;
+    }
+
+    .auth-mobile-brand {
+        display: none;
+    }
+
+    .auth-theme-row {
+        display: none;
+    }
+
+    .auth-tabs {
+        order: 0;
+        display: flex;
+        margin: 0 0 22px;
+        padding: 4px;
+        border: 1px solid rgba(210, 190, 230, .14);
+        border-radius: 14px;
+        background: rgba(255,255,255,.035);
+    }
+
+    .auth-tab {
+        min-height: 43px;
+        color: #c9c1d3;
+        border-radius: 11px;
+        font-size: 13px;
+    }
+
+    .auth-tab.active {
+        color: #21152c;
+        background: linear-gradient(110deg, #d9a0ff, #b978e9);
+        box-shadow: 0 5px 20px rgba(190, 117, 235, .2);
+    }
+
+    .auth-form {
+        width: 100%;
+    }
+
+    .auth-form .auth-kicker {
+        display: none;
+    }
+
+    .auth-form h2 {
+        margin: 0 0 7px;
+        color: #f8f4fb;
+        text-align: center;
+        font-size: 23px;
+        font-weight: 650;
+        letter-spacing: -.4px;
+    }
+
+    .auth-form .auth-subtitle {
+        margin: 0 0 29px;
+        color: #c9c0d1;
+        text-align: center;
+        font-size: 13px;
+    }
+
+    .auth-form label {
+        margin: 0 0 8px;
+        color: #eee8f2;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .auth-form input {
+        min-height: 58px;
+        margin-bottom: 17px;
+        padding: 15px 17px;
+        border: 1px solid rgba(220, 208, 230, .18);
+        border-radius: 15px;
+        color: #fff;
+        background: rgba(255,255,255,.025);
+        font-size: 15px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+    }
+
+    .auth-form input::placeholder {
+        color: #8f8799;
+    }
+
+    .auth-form input:focus {
+        border-color: #c58bea;
+        outline: 3px solid rgba(197,139,234,.13);
+    }
+
+    .auth-submit {
+        width: 100%;
+        min-height: 58px;
+        margin-top: 9px;
+        border: 0;
+        border-radius: 999px;
+        color: #291b35;
+        background: linear-gradient(100deg, #d99cff 0%, #bd83ed 100%);
+        box-shadow: 0 10px 28px rgba(177, 103, 224, .2);
+        font-size: 16px;
+        font-weight: 650;
+    }
+
+    .auth-form small {
+        display: block;
+        margin-top: 14px;
+        color: #aaa0b4;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .auth-message {
+        margin-top: 8px;
+        text-align: center;
+    }
+
+    .auth-footer {
+        padding-top: 28px;
+        color: #82798a;
+        text-align: center;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 380px) {
+    .auth-screen { padding-left: 15px; padding-right: 15px; }
+    .auth-logo { width: 66px; height: 66px; flex-basis: 66px; }
+    .auth-brand-panel { padding-bottom: 21px; }
+    .auth-form .auth-subtitle { margin-bottom: 23px; }
+}
