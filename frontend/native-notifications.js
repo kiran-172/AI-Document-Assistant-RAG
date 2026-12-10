@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
     "use strict";
 
     const isNative = window.Capacitor?.isNativePlatform?.() === true;
@@ -7,31 +7,88 @@
     const plugin = window.Capacitor?.Plugins?.LocalNotifications;
     const OWNED_KEY = "kiranaiReminder";
     let latestReminders = [];
-
-    function setStatus(message) {
-        const status = document.getElementById("kiranai-native-reminder-status");
-        if (status) status.textContent = message;
-    }
+    let controlWrap = null;
+    let statusNode = null;
+    let enableButton = null;
+    let hideTimer = null;
 
     function ensureControl() {
-        if (document.getElementById("kiranai-native-reminder-control")) return;
-        const wrap = document.createElement("div");
-        wrap.id = "kiranai-native-reminder-control";
-        wrap.style.cssText = "position:fixed;right:16px;bottom:84px;z-index:99998;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:#172554;color:#fff;box-shadow:0 8px 28px rgba(15,23,42,.22);font:13px/1.35 Arial,sans-serif;max-width:calc(100vw - 32px)";
-        const status = document.createElement("span");
-        status.id = "kiranai-native-reminder-status";
-        status.textContent = "Enable phone reminders";
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "Enable";
-        button.style.cssText = "border:0;border-radius:8px;padding:7px 11px;background:#67e8f9;color:#082f49;font-weight:700";
-        button.addEventListener("click", enable);
-        wrap.append(status, button);
-        document.body.appendChild(wrap);
+        if (controlWrap || !document.body) return;
+
+        controlWrap = document.createElement("div");
+        controlWrap.id = "kiranai-native-reminder-control";
+        controlWrap.setAttribute("role", "status");
+        controlWrap.style.cssText = [
+            "position:fixed",
+            "right:16px",
+            "bottom:calc(84px + env(safe-area-inset-bottom, 0px))",
+            "z-index:99998",
+            "display:none",
+            "align-items:center",
+            "gap:10px",
+            "padding:11px 13px",
+            "border:1px solid rgba(135,157,255,.28)",
+            "border-radius:16px",
+            "background:linear-gradient(135deg,#172b60,#20205a)",
+            "color:#f7f8ff",
+            "box-shadow:0 12px 32px rgba(3,8,28,.34)",
+            "font:600 13px/1.35 system-ui,sans-serif",
+            "max-width:calc(100vw - 32px)",
+            "transition:opacity .2s ease,transform .2s ease"
+        ].join(";");
+
+        statusNode = document.createElement("span");
+        statusNode.id = "kiranai-native-reminder-status";
+        statusNode.textContent = "Enable phone reminders";
+
+        enableButton = document.createElement("button");
+        enableButton.type = "button";
+        enableButton.textContent = "Enable";
+        enableButton.style.cssText = [
+            "flex:0 0 auto",
+            "border:0",
+            "border-radius:11px",
+            "padding:10px 15px",
+            "background:#67e8f9",
+            "color:#082f49",
+            "font:700 13px system-ui,sans-serif",
+            "cursor:pointer"
+        ].join(";");
+        enableButton.addEventListener("click", enable);
+
+        controlWrap.append(statusNode, enableButton);
+        document.body.appendChild(controlWrap);
+    }
+
+    function showControl(message, options = {}) {
+        ensureControl();
+        if (!controlWrap) return;
+        if (hideTimer) clearTimeout(hideTimer);
+        statusNode.textContent = message;
+        enableButton.hidden = options.showButton === false || !plugin;
+        controlWrap.style.display = "flex";
+        controlWrap.style.opacity = "1";
+        controlWrap.style.transform = "translateY(0)";
+        if (options.autoHideMs) {
+            hideTimer = window.setTimeout(hideControl, options.autoHideMs);
+        }
+    }
+
+    function hideControl() {
+        if (hideTimer) {
+            clearTimeout(hideTimer);
+            hideTimer = null;
+        }
+        if (controlWrap) {
+            controlWrap.style.opacity = "0";
+            controlWrap.style.transform = "translateY(8px)";
+            window.setTimeout(() => {
+                if (controlWrap) controlWrap.style.display = "none";
+            }, 220);
+        }
     }
 
     function numericId(value) {
-        // Stable positive 31-bit ID derived from the server reminder ID.
         const input = String(value);
         let hash = 2166136261;
         for (let i = 0; i < input.length; i++) {
@@ -58,42 +115,53 @@
     }
 
     async function getPermission() {
-        if (!plugin) throw new Error("Native notification plugin is unavailable. Rebuild the Android app.");
+        if (!plugin) throw new Error("Native notification plugin is unavailable in this APK. Rebuild the Android app with Local Notifications installed.");
         return plugin.checkPermissions();
     }
 
     async function enable() {
+        if (!plugin) {
+            showControl("Notifications are unavailable in this APK.", { showButton: false, autoHideMs: 4000 });
+            return;
+        }
+
+        if (enableButton) enableButton.disabled = true;
         try {
-            if (!plugin) throw new Error("Native notification plugin is unavailable.");
             let permission = await plugin.checkPermissions();
             if (permission.display !== "granted") {
                 permission = await plugin.requestPermissions();
             }
+
             if (permission.display === "granted") {
-                setStatus("Phone reminders enabled");
                 await sync(latestReminders);
+                showControl("Phone reminders enabled", { showButton: false, autoHideMs: 1800 });
             } else {
-                setStatus("Permission not granted. Enable notifications in Android settings.");
+                showControl("Permission not granted. Allow notifications in Android settings.", { showButton: true });
             }
         } catch (error) {
             console.error("KiranAI native notification permission error:", error);
-            setStatus(error.message || "Could not enable phone reminders.");
+            showControl(error.message || "Could not enable phone reminders.", { showButton: false, autoHideMs: 4500 });
+        } finally {
+            if (enableButton) enableButton.disabled = false;
         }
     }
 
     async function sync(reminders) {
         latestReminders = Array.isArray(reminders) ? reminders : [];
         if (!plugin) {
-            setStatus("Notification plugin unavailable. Rebuild the app.");
+            showControl("Notifications are unavailable in this APK.", { showButton: false, autoHideMs: 4000 });
             return;
         }
 
         try {
             const permission = await getPermission();
             if (permission.display !== "granted") {
-                ensureControl();
+                showControl("Enable phone reminders", { showButton: true });
                 return;
             }
+
+            // Permission is already granted: never leave the persistent Enable banner on screen.
+            hideControl();
 
             const pendingResult = await plugin.getPending();
             const pending = pendingResult?.notifications || [];
@@ -123,10 +191,9 @@
             if (toSchedule.length) {
                 await plugin.schedule({ notifications: toSchedule });
             }
-            setStatus("Phone reminders are active");
         } catch (error) {
             console.error("KiranAI native reminder sync failed:", error);
-            setStatus("Could not sync phone reminders. Open the calendar to retry.");
+            showControl("Could not sync reminders. Open Calendar to retry.", { showButton: false, autoHideMs: 4000 });
         }
     }
 
@@ -141,17 +208,28 @@
         }, 250);
     }
 
-    function init() {
+    async function init() {
         ensureControl();
+
         if (!plugin) {
-            setStatus("Native notification plugin unavailable");
+            showControl("Notifications are unavailable in this APK.", { showButton: false, autoHideMs: 4500 });
             return;
         }
+
         plugin.addListener("localNotificationActionPerformed", handleNotificationTap)
             .catch(error => console.error("Notification tap listener failed:", error));
-        plugin.checkPermissions().then(permission => {
-            if (permission.display === "granted") setStatus("Phone reminders enabled");
-        }).catch(error => console.warn("Could not check notification permission:", error));
+
+        try {
+            const permission = await plugin.checkPermissions();
+            if (permission.display === "granted") {
+                hideControl();
+            } else {
+                showControl("Enable phone reminders", { showButton: true });
+            }
+        } catch (error) {
+            console.warn("Could not check notification permission:", error);
+            showControl("Could not check notification permission.", { showButton: false, autoHideMs: 4000 });
+        }
     }
 
     window.KiranAINativeReminders = { sync, enable };
