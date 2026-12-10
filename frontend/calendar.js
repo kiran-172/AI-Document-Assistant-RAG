@@ -197,7 +197,10 @@
         if (!events.length && !reminders.length) {
             container.innerHTML = `
                 <div class="calendar-empty">
-                    <span>📅</span>
+                    <span class="calendar-empty-icon" aria-label="${state.selectedDate.toLocaleDateString(undefined, { month: "long", day: "numeric" })}">
+                        <span class="calendar-empty-icon-month">${escapeHTML(state.selectedDate.toLocaleDateString(undefined, { month: "short" }))}</span>
+                        <strong>${state.selectedDate.getDate()}</strong>
+                    </span>
                     <p>No events or reminders for this day.</p>
                 </div>`;
             return;
