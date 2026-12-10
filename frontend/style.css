@@ -6322,3 +6322,117 @@ button, .nav-item, .dashboard-action, .primary-link { -webkit-tap-highlight-colo
     .auth-brand-panel { padding-bottom: 21px; }
     .auth-form .auth-subtitle { margin-bottom: 23px; }
 }
+
+
+/* KiranAI authentication palette aligned with the signed-in workspace.
+   The workspace theme controls remain available after authentication. */
+#authScreen {
+    color-scheme: dark;
+    background:
+        radial-gradient(ellipse at 12% 8%, rgba(103,85,223,.18), transparent 34rem),
+        radial-gradient(ellipse at 88% 88%, rgba(42,190,220,.08), transparent 30rem),
+        #080f20;
+}
+
+#authScreen .auth-shell {
+    background: #141d35;
+    border: 1px solid rgba(116, 135, 190, .22);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
+}
+
+#authScreen .auth-brand-panel,
+#authScreen .auth-form-panel {
+    background: #141d35;
+}
+
+#authScreen .auth-brand-copy h1,
+#authScreen .auth-form h2 { color: #f4f6ff; }
+
+#authScreen .auth-kicker { color: #52dff3; }
+
+#authScreen .auth-subtitle,
+#authScreen .auth-form small { color: #aebbd8; }
+
+#authScreen .auth-form label { color: #e4eaff; }
+
+#authScreen .auth-form input {
+    color: #f5f7ff;
+    background: #101a31;
+    border-color: #2b3a63;
+}
+
+#authScreen .auth-form input:focus {
+    border-color: #7e69ef;
+    outline-color: rgba(126,105,239,.18);
+}
+
+#authScreen .auth-tabs {
+    background: #0d1730;
+    border-color: #2b3a63;
+}
+
+#authScreen .auth-tab { color: #b8c5e2; }
+
+#authScreen .auth-tab.active {
+    color: #fff;
+    background: linear-gradient(105deg, #6755df, #7e69ef);
+    box-shadow: 0 7px 22px rgba(103,85,223,.3);
+}
+
+#authScreen .auth-submit {
+    color: #fff;
+    background: linear-gradient(105deg, #6755df, #7e69ef);
+    box-shadow: 0 9px 24px rgba(103,85,223,.28);
+}
+
+#authScreen .auth-footer { color: #91a0c2; }
+
+#authScreen .auth-feature-card {
+    background: rgba(16,26,49,.72);
+    border-color: rgba(126,105,239,.28);
+}
+
+#authScreen .auth-feature-icon { color: #52dff3; }
+
+@media (max-width: 760px) {
+    #authScreen {
+        background:
+            radial-gradient(ellipse at 50% 40%, rgba(103,85,223,.16), transparent 60%),
+            linear-gradient(145deg, #080f20 0%, #101a31 55%, #080f20 100%);
+    }
+
+    #authScreen .auth-shell {
+        background: #141d35;
+        border: 1px solid rgba(116,135,190,.22);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0,0,0,.28);
+    }
+
+    #authScreen .auth-brand-panel,
+    #authScreen .auth-form-panel { background: transparent; }
+
+    #authScreen .auth-brand-panel {
+        padding: 26px 16px 22px;
+    }
+
+    #authScreen .auth-form-panel {
+        padding: 0 18px 22px;
+    }
+
+    #authScreen .auth-form .auth-subtitle {
+        max-width: 340px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.55;
+    }
+
+    #authScreen .auth-form input {
+        background: #101a31;
+        border-color: #2b3a63;
+    }
+
+    #authScreen .auth-submit {
+        background: linear-gradient(105deg, #6755df, #7e69ef);
+    }
+}
