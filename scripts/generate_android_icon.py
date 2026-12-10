@@ -1,5 +1,12 @@
 from pathlib import Path
-from PIL import Image
+import subprocess
+import sys
+
+try:
+    from PIL import Image
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "Pillow"])
+    from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "frontend" / "assets" / "kiranai-logo.png"
