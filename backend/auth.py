@@ -70,40 +70,57 @@ def hash_otp(code: str) -> str:
 
 
 def send_email(to_email: str, subject: str, html: str) -> None:
-    import smtplib
-    from email.message import EmailMessage
+    """Send transactional email through Brevo's HTTPS API."""
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender_email = os.getenv("BREVO_SENDER_EMAIL", "").strip()
 
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_username = os.getenv("SMTP_USERNAME", "").strip()
-    smtp_password = os.getenv("SMTP_PASSWORD", "").replace(" ", "")
-    from_email = os.getenv("SMTP_FROM_EMAIL", smtp_username).strip()
-
-    if not smtp_username or not smtp_password or not from_email:
+    if not api_key or not sender_email:
         raise HTTPException(
             status_code=503,
-            detail="Gmail SMTP is not configured. Check SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM_EMAIL."
+            detail="Email service is not configured. Check BREVO_API_KEY and BREVO_SENDER_EMAIL."
         )
 
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = from_email
-    message["To"] = to_email
-    message.set_content("This email contains your KiranAI verification information.")
-    message.add_alternative(html, subtype="html")
+    payload = {
+        "sender": {
+            "name": "KiranAI",
+            "email": sender_email
+        },
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "htmlContent": html,
+        "textContent": "This email contains your KiranAI verification information."
+    }
+
+    request = urllib.request.Request(
+        url="https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json"
+        },
+        method="POST"
+    )
 
     try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(smtp_username, smtp_password)
-            server.send_message(message)
-
-    except (smtplib.SMTPException, OSError) as exc:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            if response.status not in (200, 201, 202):
+                raise HTTPException(
+                    status_code=502,
+                    detail="The email provider did not accept the message."
+                )
+    except urllib.error.HTTPError as exc:
+        # Do not log the response body: provider errors may contain personal data.
+        print(f"KiranAI email provider returned HTTP {exc.code}.")
         raise HTTPException(
             status_code=502,
-            detail="Gmail email delivery failed. Check your SMTP configuration."
+            detail="Email delivery failed. Check the Brevo sender and API configuration."
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print("KiranAI email provider connection failed.")
+        raise HTTPException(
+            status_code=502,
+            detail="Email service is temporarily unavailable."
         ) from exc
 
 def send_code_email(email: str, code: str, purpose: str) -> None:
