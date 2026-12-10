@@ -31,7 +31,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Android launcher icon from frontend logo
+      - name: Install image tooling
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Generate enlarged Android launcher icon from frontend logo
         run: python scripts/generate_android_icon.py
 
       - name: Sync Capacitor Android
