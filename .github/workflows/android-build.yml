@@ -1,5 +1,5 @@
 
-name: KiranAI Android APK Build
+name: KiranAI Android APK Build # regenerate launcher icon with enlarged mark
 
 on:
   push:
