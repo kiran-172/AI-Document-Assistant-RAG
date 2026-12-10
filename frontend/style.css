@@ -5935,3 +5935,177 @@ button, .nav-item, .dashboard-action, .primary-link { -webkit-tap-highlight-colo
 #appLayout[hidden] {
     display: none !important;
 }
+
+
+/* KiranAI mobile sign-in refinement — layout only; auth behavior is unchanged. */
+@media (max-width: 760px) {
+    .auth-screen {
+        display: block;
+        min-height: 100svh;
+        padding: 14px 12px calc(22px + env(safe-area-inset-bottom, 0px));
+        background:
+            radial-gradient(circle at 8% 0%, rgba(117, 55, 255, .24), transparent 25rem),
+            radial-gradient(circle at 100% 35%, rgba(0, 190, 255, .12), transparent 22rem),
+            #070d20;
+    }
+
+    .auth-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-content: start;
+        width: min(100%, 520px);
+        min-height: 0;
+        margin: 0 auto;
+        overflow: hidden;
+        border: 1px solid rgba(140, 155, 255, .2);
+        border-radius: 24px;
+        background: #0b1430;
+        box-shadow: 0 22px 60px rgba(0, 0, 0, .34);
+    }
+
+    .auth-brand-panel {
+        display: flex;
+        flex: none;
+        min-height: 0;
+        height: auto;
+        padding: 22px 19px 20px;
+        justify-content: flex-start;
+        border-radius: 0;
+        background:
+            radial-gradient(circle at 100% 0%, rgba(0, 205, 255, .2), transparent 14rem),
+            radial-gradient(circle at 0% 0%, rgba(142, 45, 255, .62), transparent 19rem),
+            linear-gradient(145deg, #15105d 0%, #0b1c50 58%, #10143f 100%);
+    }
+
+    .auth-brand-heading {
+        gap: 12px;
+        margin: 0 0 18px;
+    }
+
+    .auth-logo {
+        width: 50px;
+        height: 50px;
+        flex: 0 0 50px;
+        margin: 0;
+        border-radius: 14px;
+    }
+
+    .auth-brand-copy h1 {
+        margin: 0 0 3px;
+        font-size: 27px;
+        line-height: 1.05;
+        letter-spacing: -.8px;
+    }
+
+    .auth-brand-copy .auth-kicker {
+        font-size: 9px;
+        letter-spacing: .65px;
+    }
+
+    .auth-hero-title {
+        max-width: 440px;
+        margin: 0 0 9px;
+        font-size: clamp(22px, 6vw, 27px);
+        line-height: 1.18;
+        letter-spacing: -.65px;
+    }
+
+    .auth-brand-panel .auth-description {
+        max-width: 460px;
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.55;
+        color: #d9e4ff;
+    }
+
+    /* Keep the mobile welcome area focused; the feature grid is available on desktop. */
+    .auth-feature-grid,
+    .auth-tech {
+        display: none;
+    }
+
+    .auth-form-panel {
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+        padding: 18px 19px 22px;
+        justify-content: flex-start;
+        background: linear-gradient(160deg, #0b1430 0%, #0a1128 100%);
+    }
+
+    .auth-theme-row {
+        display: flex;
+        justify-content: flex-end;
+        margin: 0 0 13px;
+    }
+
+    .auth-form-panel .theme-toggle {
+        min-height: 36px;
+        padding: 7px 13px;
+        font-size: 11px;
+    }
+
+    .auth-tabs {
+        gap: 5px;
+        margin: 0 0 22px;
+        padding: 4px;
+        border-radius: 13px;
+    }
+
+    .auth-tab {
+        min-height: 43px;
+        padding: 10px 8px;
+        font-size: 12px;
+    }
+
+    .auth-form h2 {
+        margin-bottom: 5px;
+        font-size: 22px;
+        line-height: 1.2;
+    }
+
+    .auth-form .auth-subtitle {
+        margin-bottom: 17px;
+        font-size: 12px;
+    }
+
+    .auth-form label {
+        margin: 13px 0 6px;
+        font-size: 12px;
+    }
+
+    .auth-form input {
+        min-height: 50px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 16px;
+    }
+
+    .auth-submit {
+        min-height: 50px;
+        margin-top: 18px;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+
+    .auth-form small {
+        display: block;
+        margin-top: 10px;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+    .auth-footer {
+        padding-top: 17px;
+        text-align: center;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 380px) {
+    .auth-screen { padding-left: 9px; padding-right: 9px; }
+    .auth-brand-panel { padding: 19px 16px 17px; }
+    .auth-form-panel { padding: 16px 16px 20px; }
+    .auth-hero-title { font-size: 22px; }
+}
